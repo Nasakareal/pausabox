@@ -15,8 +15,8 @@ void main() {
     final titles = <String>{};
     for (var level = 1; level <= SandArtwork.all.length; level++) {
       final puzzle = PaintPuzzle.generate(level);
-      expect(puzzle.width, SandArtwork.size * 2);
-      expect(puzzle.height, SandArtwork.size * 2);
+      expect(puzzle.width, SandArtwork.size * 3);
+      expect(puzzle.height, SandArtwork.size * 3);
       expect(puzzle.total, greaterThan(300));
       expect(puzzle.total, puzzle.art.length);
       expect(puzzle.art.every((c) => c >= 0), isTrue);

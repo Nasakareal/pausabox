@@ -100,7 +100,7 @@ class _HomePageState extends State<HomePage> {
         _bottleProgress = bottleLevels;
         _bottleCompleted = bottleLevels.values.fold<int>(0, (a, b) => a + b);
       });
-      if (rewardGranted && streakRoom != null) {
+      if (rewardGranted) {
         final reward = RoomState.streakReward(streakRoom.streakCount);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('¡Racha de ${streakRoom.streakCount} días! Regalo: ${reward.name} (o su valor si tu inventario está lleno).'),

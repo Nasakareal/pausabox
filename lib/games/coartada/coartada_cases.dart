@@ -565,7 +565,7 @@ CoartadaCase coartadaInfiniteCase(int infiniteNumber) {
     ],
     solution: <int>[
       transform(base.solution[0]),
-      for (var i = 1; i < base.size; i++) base.solution[order[i]],
+      for (var i = 1; i < base.size; i++) transform(base.solution[order[i]]),
     ],
     killer: inverse[base.killer]!,
     infinite: true,

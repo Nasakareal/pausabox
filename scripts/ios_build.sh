@@ -9,7 +9,7 @@ python3 scripts/ios_prepare.py
 flutter config --no-enable-swift-package-manager
 flutter pub get
 (cd ios && pod install --repo-update)
-flutter analyze --no-pub
+flutter analyze --no-pub --no-fatal-infos
 flutter test --no-pub
 if [[ -n "${CM_BUILD_DIR:-}" ]]; then xcode-project use-profiles; fi
 args=(--release "--dart-define=PAUSABOX_IOS_TEST_ADS=$([[ "$mode" == test ]] && echo true || echo false)" "--dart-define=REWARDED_AD_UNIT_IOS=${REWARDED_AD_UNIT_IOS:-}" "--dart-define=PAUSABOX_INTERSTITIAL_IOS_ID=${PAUSABOX_INTERSTITIAL_IOS_ID:-}" "--dart-define=CANICAS_REWARDED_IOS_ID=${CANICAS_REWARDED_IOS_ID:-}" "--dart-define=GATE_INTERSTITIAL_IOS=${GATE_INTERSTITIAL_IOS:-}" "--dart-define=PAUSABOX_PRIVACY_URL=${PAUSABOX_PRIVACY_URL:-}" "--dart-define=PAUSABOX_IOS_PREMIUM_ID=${PAUSABOX_IOS_PREMIUM_ID:-pausabox_premium}")

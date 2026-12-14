@@ -96,7 +96,7 @@ void main() {
       'La versión 6 conserva las partidas guardadas y la 7 duplica la resolución',
       () {
     final old = PaintPuzzle.forVersion(1, 6);
-    final fine = PaintPuzzle.generate(1);
+    final fine = PaintPuzzle.forVersion(1, 7);
     expect(old.version, 6);
     expect(old.width, 48);
     expect(old.height, 48);

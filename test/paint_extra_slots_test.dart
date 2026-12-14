@@ -11,7 +11,7 @@ void main() {
   test('Los fondos son arena y la selección extra se conserva al restaurar',
       () {
     final puzzle = PaintPuzzle.generate(1);
-    expect(puzzle.total, 96 * 96);
+    expect(puzzle.total, 144 * 144);
     final board = PaintBoard(puzzle);
     expect(board.slotCapacity, 3);
     for (var extra = 1; extra <= 6; extra++) {
