@@ -1,0 +1,40 @@
+INTEGRACION RAPIDA (GUIA)
+
+EJEMPLO DE REGISTRO DE ASSETS EN pubspec.yaml
+
+flutter:
+  assets:
+    - assets/games/marbles/backgrounds/
+    - assets/games/marbles/sprites/
+
+EJEMPLO DE CARGA DE FONDO
+
+final image = await rootBundle.load('assets/games/marbles/backgrounds/jungle_temple_bg.png');
+
+EJEMPLO DE DECISION POR NIVEL
+
+String backgroundForLevel(int level) {
+  const list = [
+    'assets/games/marbles/backgrounds/jungle_temple_bg.png',
+    'assets/games/marbles/backgrounds/desert_temple_bg.png',
+    'assets/games/marbles/backgrounds/crystal_cave_bg.png',
+    'assets/games/marbles/backgrounds/moon_swamp_bg.png',
+  ];
+  return list[(level - 1) % list.length];
+}
+
+Offset launcherPositionForLevel(int level) {
+  const positions = [
+    Offset(200, 560),
+    Offset(92, 470),
+    Offset(320, 470),
+    Offset(72, 310),
+    Offset(328, 300),
+    Offset(200, 118),
+    Offset(102, 145),
+    Offset(312, 145),
+  ];
+  return positions[(level - 1) % positions.length];
+}
+
+Si quieres, el siguiente paso es que te empaquete una V22 ya con el codigo adaptado para usar estas imagenes dentro del painter o mediante ui.Image.

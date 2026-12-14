@@ -1,0 +1,43 @@
+PAUSABOX V33 - ANUNCIOS EN ¿QUIÉN PASA? (ESCUELA)
+
+Base: PausaBox V32; mantiene menu renovado, sprites HighSchool y Canicas.
+
+NOVEDADES
+- Tres corazones por turno; un error resta uno.
+- Si se agotan, 1 anuncio recompensado permite recuperar un corazon una vez por jornada.
+- Se puede reiniciar el mismo turno gratis: vuelve al primer alumno y reinicia la puntuacion de ese turno. El limite de recompensas no se reinicia.
+- Preguntar al visitante sigue siendo gratuito, una vez por visitante.
+- Informe adicional de seguridad por anuncio recompensado, una vez por turno.
+- Intersticial opcional una vez cada 3 turnos completados (al entrar a la jornada siguiente) y al menos 10 minutos desde el anterior.
+- El premio se entrega solo cuando el SDK confirma que el usuario obtuvo la recompensa.
+- Los limites de anuncios se guardan de forma local para no duplicar recompensas al cerrar la aplicacion.
+- Intersticiales no interrumpen las inspecciones.
+
+INSTALACIÓN
+1. Haz un respaldo de la carpeta del proyecto PausaBox.
+2. Descomprime el contenido de este ZIP dentro de la carpeta del proyecto (sobrescribe los archivos coincidentes).
+3. Desde PowerShell en el directorio del proyecto:
+   flutter pub get
+   flutter run
+
+ANUNCIOS DE PRUEBA Y ANUNCIOS REALES
+En modo desarrollo se usan los identificadores oficiales de anuncios de prueba.
+En modo release los anuncios de PausaBox requieren identificadores reales de AdMob, definidos al compilar:
+   flutter build appbundle --release --dart-define=REWARDED_AD_UNIT_ANDROID=ca-app-pub-TU_ID/TU_UNIDAD_RECOMPENSADA --dart-define=GATE_INTERSTITIAL_ANDROID=ca-app-pub-TU_ID/TU_UNIDAD_INTERSTICIAL
+Para iOS definir REWARDED_AD_UNIT_IOS y GATE_INTERSTITIAL_IOS.
+La aplicacion anfitriona debe tener configurado su App ID de AdMob en AndroidManifest.xml / Info.plist.
+Si no se configuran IDs reales para release, los anuncios no apareceran. Siempre queda disponible la opcion de reiniciar gratis.
+No usar IDs de prueba al publicar.
+
+ARCHIVOS IMPORTANTES MODIFICADOS/AGREGADOS
+lib/games/gatekeeper/gate_game_page.dart
+lib/games/gatekeeper/gate_progress.dart
+lib/games/gatekeeper/gate_ad_state.dart
+lib/games/gatekeeper/gate_interstitial.dart
+lib/games/gatekeeper/gate_interstitial_mobile.dart
+lib/games/gatekeeper/gate_interstitial_stub.dart
+lib/services/rewarded_ads_mobile.dart
+test/gate_ad_state_test.dart
+
+VALIDACIÓN
+Se verificaron los archivos y la estructura del ZIP. La compilación y los tests Flutter se deben ejecutar en tu PC (Flutter SDK no disponible en este entorno).

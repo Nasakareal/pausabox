@@ -1,0 +1,46 @@
+workflows:
+  ios-testflight-prueba:
+    name: PausaBox iOS - prueba con anuncios de muestra
+    max_build_duration: 60
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      flutter: 3.50.2
+      xcode: latest
+      cocoapods: default
+      groups:
+        - pausabox_ios
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.mariobautista.pausabox
+    scripts:
+      - name: Compilar y validar IPA de prueba
+        script: bash scripts/ios_build.sh test
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+  ios-produccion:
+    name: PausaBox iOS - produccion
+    max_build_duration: 60
+    integrations:
+      app_store_connect: codemagic
+    environment:
+      flutter: 3.50.2
+      xcode: latest
+      cocoapods: default
+      groups:
+        - pausabox_ios
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.mariobautista.pausabox
+    scripts:
+      - name: Compilar y validar IPA comercial
+        script: bash scripts/ios_build.sh production
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false

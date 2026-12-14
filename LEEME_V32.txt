@@ -1,0 +1,21 @@
+PausaBox V32 - Escuela + Menu principal
+
+Cambios principales:
+- Menu principal de PausaBox rediseñado para verse menos generico y mas amigable.
+- ¿Quien pasa? (escuela / dificultad facil) actualizado con sprites nuevos del pack HighSchool.
+- Se agregaron apoyos jugables en escuela: Preguntar y Llamar a seguridad.
+- Se conserva Canicas con las mejoras anteriores.
+
+Instalacion sugerida:
+1) Haz respaldo de tu proyecto.
+2) Extrae este ZIP dentro de la raiz de tu proyecto Flutter, reemplazando archivos.
+3) Ejecuta:
+   flutter pub get
+   flutter run
+
+Archivos principales modificados:
+- lib/home_page.dart
+- lib/games/gatekeeper/gate_game_page.dart
+- lib/games/gatekeeper/gate_model.dart
+- assets/illustrations/gate_person_00.png ... gate_person_27.png (solo retratos de alumnos)
+- pubspec.yaml (sin cambios estructurales, se conserva para referencia)

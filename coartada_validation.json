@@ -1,0 +1,13 @@
+{
+  "cases": 27,
+  "unique": 27,
+  "deduction_without_guessing": 27,
+  "rule_types": {
+    "room": 54,
+    "nearType": 105,
+    "onlySeat": 49,
+    "aloneRoom": 23,
+    "wall": 6,
+    "seat": 11
+  }
+}

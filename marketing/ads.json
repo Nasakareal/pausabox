@@ -1,0 +1,65 @@
+{
+  "games": [
+    {
+      "id": "canicas",
+      "title": "CANICAS",
+      "source": "captures/canicas_raw.mp4",
+      "gameplaySeconds": 16.0,
+      "endcardSeconds": 4.0,
+      "variants": [
+        { "slug": "desafio", "hook": "¿PUEDES ROMPER LA CADENA?", "mid": "APUNTA  COMBINA  EXPLOTA", "look": "vivid", "music": 1 },
+        { "slug": "un_tiro", "hook": "UN TIRO CAMBIA TODO", "mid": "NO PIERDAS EL RITMO", "look": "punch", "music": 2 },
+        { "slug": "pausa_epica", "hook": "TU PAUSA SE VOLVIÓ ÉPICA", "mid": "PARTIDAS RÁPIDAS", "look": "clean", "music": 3 }
+      ]
+    },
+    {
+      "id": "gatos",
+      "title": "GATOS EN SU LUGAR",
+      "source": "captures/gatos_raw.mp4",
+      "gameplaySeconds": 12.5,
+      "endcardSeconds": 4.0,
+      "variants": [
+        { "slug": "parece_facil", "hook": "PARECE FÁCIL...", "mid": "HASTA QUE PIERDES UNA VIDA", "look": "vivid", "music": 1 },
+        { "slug": "error", "hook": "UN ERROR CUESTA UNA VIDA", "mid": "CORRIGE  PIENSA  RESUELVE", "look": "punch", "music": 2 },
+        { "slug": "una_solucion", "hook": "4 GATOS  UNA SOLUCIÓN", "mid": "¿DÓNDE VA CADA UNO?", "look": "clean", "music": 3 }
+      ]
+    },
+    {
+      "id": "agua",
+      "title": "GOTA A GOTA",
+      "source": "captures/agua_raw.mp4",
+      "gameplaySeconds": 10.5,
+      "endcardSeconds": 5.0,
+      "variants": [
+        { "slug": "mezclado", "hook": "TODO ESTÁ MEZCLADO", "mid": "UN COLOR POR BOTELLA", "look": "vivid", "music": 1 },
+        { "slug": "vertido", "hook": "ESE VERTIDO NO VA AHÍ", "mid": "PIENSA ANTES DE MOVER", "look": "punch", "music": 2 },
+        { "slug": "ordena", "hook": "ORDENA EL CAOS", "mid": "SATISFACCIÓN GOTA A GOTA", "look": "clean", "music": 3 }
+      ]
+    },
+    {
+      "id": "porteria",
+      "title": "¿QUIÉN PASA?",
+      "source": "captures/porteria_raw.mp4",
+      "gameplaySeconds": 14.0,
+      "endcardSeconds": 4.0,
+      "variants": [
+        { "slug": "decision", "hook": "¿LO DEJAS PASAR?", "mid": "REVISA ANTES DE DECIDIR", "look": "vivid", "music": 1 },
+        { "slug": "mala_decision", "hook": "UNA MALA DECISIÓN CUESTA", "mid": "CADA DATO IMPORTA", "look": "punch", "music": 2 },
+        { "slug": "detalle", "hook": "REVISA CADA DETALLE", "mid": "APRUEBA O DENIEGA", "look": "clean", "music": 3 }
+      ]
+    },
+    {
+      "id": "hospital",
+      "title": "HOSPITAL GENERAL",
+      "source": "captures/hospital_raw.mp4",
+      "gameplaySeconds": 15.0,
+      "endcardSeconds": 4.0,
+      "variants": [
+        { "slug": "acceso", "hook": "¿AUTORIZAS EL ACCESO?", "mid": "REVISA LOS DOCUMENTOS", "look": "vivid", "music": 1 },
+        { "slug": "nombre", "hook": "EL NOMBRE NO COINCIDE", "mid": "UN DETALLE CAMBIA TODO", "look": "punch", "music": 2 },
+        { "slug": "segundos", "hook": "DECIDE EN SEGUNDOS", "mid": "IDENTIDAD  TURNO  ÁREA", "look": "clean", "music": 3 }
+      ]
+    }
+  ]
+}
+

@@ -1,0 +1,28 @@
+OK 4x4 | La última función
+OK 4x4 | El hotel de la niebla
+OK 4x4 | Silencio en el museo
+OK 5x5 | La cena de invierno
+OK 5x5 | El tren nocturno
+OK 5x5 | El laboratorio cerrado
+OK 5x5 | El club de ajedrez
+OK 5x5 | El faro apagado
+OK 6x6 | La mansión del lago
+OK 6x6 | El último concierto
+OK 6x6 | El secreto de la editorial
+OK 6x6 | Medianoche en el puerto
+OK 6x6 | La carta perdida · La última función
+OK 6x6 | El testigo ausente · El hotel de la niebla
+OK 7x7 | El reloj detenido · Silencio en el museo
+OK 7x7 | La llamada final · La cena de invierno
+OK 7x7 | La llave olvidada · El tren nocturno
+OK 7x7 | La visita imprevista · El laboratorio cerrado
+OK 7x7 | El mensaje oculto · El club de ajedrez
+OK 7x7 | La puerta cerrada · El faro apagado
+OK 8x8 | El sobre sellado · La mansión del lago
+OK 8x8 | La sombra en el pasillo · El último concierto
+OK 8x8 | El registro borrado · El secreto de la editorial
+OK 8x8 | La última cita · Medianoche en el puerto
+OK 8x8 | El brindis de medianoche
+OK 9x9 | El museo de las sombras
+OK 10x10 | La herencia del invernadero
+27 cases validated: unique solution and step-by-step deductions.

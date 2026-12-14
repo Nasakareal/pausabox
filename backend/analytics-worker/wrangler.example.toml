@@ -1,0 +1,13 @@
+name = "pausabox-analytics"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "pausabox-analytics"
+database_id = "REEMPLAZA_CON_TU_DATABASE_ID"
+
+# Guarda los secretos con:
+# wrangler secret put INGEST_TOKEN
+# wrangler secret put DASHBOARD_TOKEN
+# wrangler secret put INSTALL_SALT

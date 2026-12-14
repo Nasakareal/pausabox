@@ -1,0 +1,108 @@
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pausabox/games/paint_buckets/paint_game_page.dart';
+import 'package:pausabox/games/paint_buckets/paint_model.dart';
+import 'package:pausabox/games/paint_buckets/paint_progress.dart';
+import 'package:pausabox/games/paint_buckets/sand_artwork.dart';
+import 'package:pausabox/games/paint_buckets/sand_stage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('La tarjeta completa contiene arena y las paletas son válidas', () {
+    final titles = <String>{};
+    for (var level = 1; level <= SandArtwork.all.length; level++) {
+      final puzzle = PaintPuzzle.generate(level);
+      expect(puzzle.width, SandArtwork.size * 2);
+      expect(puzzle.height, SandArtwork.size * 2);
+      expect(puzzle.total, greaterThan(300));
+      expect(puzzle.total, puzzle.art.length);
+      expect(puzzle.art.every((c) => c >= 0), isTrue);
+      expect(puzzle.fullCard, isTrue);
+      expect(
+          PaintPuzzle.generateSilhouette(level).total, lessThan(puzzle.total));
+      expect(puzzle.art.every((c) => c >= -1 && c < puzzle.palette.length),
+          isTrue);
+      expect(PaintBoard(puzzle).collected, 0);
+      titles.add(puzzle.title);
+    }
+    expect(titles.length, 12);
+  });
+
+  test('La extracción por grupos equivale a la extracción individual', () {
+    final rng = Random(91);
+    for (var level = 1; level <= 36; level++) {
+      final puzzle = PaintPuzzle.forVersion(level, 7);
+      final single = PaintBoard(puzzle);
+      final animated = PaintBoard(puzzle);
+      while (!single.won && !single.stuck) {
+        final valid = [
+          for (var i = 0; i < single.lanes.length; i++)
+            if (single.lanes[i].isNotEmpty) i
+        ];
+        final lane = valid[rng.nextInt(valid.length)];
+        expect(single.select(lane), isTrue);
+        expect(animated.select(lane), isTrue);
+        while (single.drainOne()) {}
+        while (true) {
+          final before = List<int>.of(animated.cells);
+          final drain = animated.peekDrain(maxCells: 12);
+          expect(animated.cells, before);
+          if (drain == null) break;
+          final oldCount = animated.remaining;
+          animated.applyDrain(drain);
+          expect(animated.remaining, oldCount - drain.indices.length);
+        }
+        expect(animated.cells, single.cells);
+        expect(animated.active.map((b) => '${b.id}:${b.filled}'),
+            single.active.map((b) => '${b.id}:${b.filled}'));
+        expect(animated.won, single.won);
+        expect(animated.stuck, single.stuck);
+      }
+    }
+  });
+
+  test('Las partidas antiguas mantienen su generador y las nuevas su versión',
+      () async {
+    SharedPreferences.setMockInitialValues({
+      'pb_paint_v1_moves_1': ['0']
+    });
+    expect(await PaintProgress.useLegacy(1), isTrue);
+    await PaintProgress.save(1, []);
+    expect(await PaintProgress.useLegacy(1), isTrue);
+    expect(PaintPuzzle.generateLegacy(1).width, 6);
+    await PaintProgress.resetWithNewArt(1);
+    expect(await PaintProgress.useLegacy(1), isFalse);
+    expect(await PaintProgress.load(1), isEmpty);
+    await PaintProgress.complete(1);
+    expect(await PaintProgress.level(), 2);
+    expect(await PaintProgress.useLegacy(2), isFalse);
+    await PaintProgress.save(2, [0]);
+    expect(await PaintProgress.useLegacy(2), isFalse);
+  });
+
+  testWidgets('Pintura Pop guarda la selección y ejecuta la animación',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await tester.pumpWidget(const MaterialApp(home: PaintGamePage()));
+    await tester.pumpAndSettle();
+    expect(find.byType(SandStage), findsOneWidget);
+    expect(find.text('Fresa'), findsOneWidget);
+    final puzzle = PaintPuzzle.generate(1);
+    final first = puzzle.solution.first;
+    final lane = find.byKey(ValueKey('paint-lane-$first'));
+    await tester.ensureVisible(lane);
+    await tester.tap(lane);
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(await PaintProgress.load(1), [-(first + 2)]);
+    expect(tester.takeException(), isNull);
+    final expected = PaintBoard.restore(puzzle, [-(first + 2)]);
+    expect(
+        find.text(
+            '${(expected.collected * 100 / puzzle.total).floor()}% limpio'),
+        findsOneWidget);
+  });
+}

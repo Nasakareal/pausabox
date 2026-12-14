@@ -1,0 +1,15 @@
+V20: COMPROBACIONES
+
+1. Geometría: modelo de referencia Python, niveles 1-200, 228 rutas
+   incluyendo las pistas dobles de las rondas difíciles.
+   Resultado: longitud 1175.6-2109.9 unidades; sin auto-cruces y sin
+   acercamientos peligrosos de partes no contiguas (umbral 26 unidades).
+2. Definición de rutas reproducible a partir del número de nivel.
+3. Pruebas Flutter en test/marbles_engine_test.dart: pausa, disparo,
+   combos, quietud del tramo delantero, retroceso si coincide color,
+   reunión sin empuje, mapas distintos, dos serpientes, victoria/derrota,
+   bombas independientes y separación geométrica.
+4. Archivos WAV válidos. dart:ui, audioplayers, shared_preferences sin
+   paquetes nuevos.
+5. Flutter no disponible aquí: pruebas de Flutter NO EJECUTADAS,
+   compilación Android NO EJECUTADA. Ejecutar flutter test antes de flutter run.
