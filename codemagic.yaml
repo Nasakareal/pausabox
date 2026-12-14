@@ -1,9 +1,9 @@
-workflows:
+﻿workflows:
   ios-testflight-prueba:
     name: PausaBox iOS - prueba con anuncios de muestra
     max_build_duration: 60
     integrations:
-      app_store_connect: codemagic
+      app_store_connect: "Codemagic Seguridad Vial"
     environment:
       flutter: 3.50.2
       xcode: latest
@@ -23,7 +23,7 @@ workflows:
     name: PausaBox iOS - produccion
     max_build_duration: 60
     integrations:
-      app_store_connect: codemagic
+      app_store_connect: "Codemagic Seguridad Vial"
     environment:
       flutter: 3.50.2
       xcode: latest
@@ -44,3 +44,4 @@ workflows:
         auth: integration
         submit_to_testflight: false
         submit_to_app_store: false
+
