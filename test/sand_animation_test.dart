@@ -106,15 +106,20 @@ void main() {
     await tester.pump();
     position.jumpTo(position.minScrollExtent);
     await tester.pump();
-    for (var tick = 0; tick < expected.liveTick + 24; tick++) {
-      if (tester.widget<SandStage>(stage).board.collected == expected.collected) {
+    final maxFrames = (expected.liveTick + 24) * 4;
+    for (var frame = 0; frame < maxFrames; frame++) {
+      final current = tester.widget<SandStage>(stage);
+      if (current.flow == null &&
+          current.board.liveTick == expected.liveTick) {
         break;
       }
-      await tester.pump(const Duration(milliseconds: 240));
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 120));
     }
-    final actual = tester.widget<SandStage>(stage).board;
+    final finished = tester.widget<SandStage>(stage);
+    final actual = finished.board;
     expect(await PaintProgress.load(1), [-(first + 2)]);
+    expect(finished.flow, isNull, reason: 'La animación debe terminar');
+    expect(actual.liveTick, expected.liveTick);
     expect(actual.collected, expected.collected,
         reason: 'Arena recogida tras ${actual.liveTick} pasos; '
             'esperados ${expected.liveTick}');
