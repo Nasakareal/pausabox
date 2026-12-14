@@ -10,7 +10,11 @@ flutter config --no-enable-swift-package-manager
 flutter pub get
 (cd ios && pod install --repo-update)
 flutter analyze --no-pub --no-fatal-infos
-flutter test --no-pub
+if [[ "$mode" == "test" ]]; then
+    flutter test --no-pub test/ios_release_config_test.dart test/premium_access_test.dart test/coartada_test.dart
+else
+    flutter test --no-pub
+fi
 if [[ -n "${CM_BUILD_DIR:-}" ]]; then xcode-project use-profiles; fi
 args=(--release "--dart-define=PAUSABOX_IOS_TEST_ADS=$([[ "$mode" == test ]] && echo true || echo false)" "--dart-define=REWARDED_AD_UNIT_IOS=${REWARDED_AD_UNIT_IOS:-}" "--dart-define=PAUSABOX_INTERSTITIAL_IOS_ID=${PAUSABOX_INTERSTITIAL_IOS_ID:-}" "--dart-define=CANICAS_REWARDED_IOS_ID=${CANICAS_REWARDED_IOS_ID:-}" "--dart-define=GATE_INTERSTITIAL_IOS=${GATE_INTERSTITIAL_IOS:-}" "--dart-define=PAUSABOX_PRIVACY_URL=${PAUSABOX_PRIVACY_URL:-}" "--dart-define=PAUSABOX_IOS_PREMIUM_ID=${PAUSABOX_IOS_PREMIUM_ID:-pausabox_premium}")
 if [[ -n "${PAUSABOX_TERMS_URL:-}" ]]; then args+=("--dart-define=PAUSABOX_TERMS_URL=$PAUSABOX_TERMS_URL"); fi
