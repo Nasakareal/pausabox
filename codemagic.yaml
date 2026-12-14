@@ -1,4 +1,4 @@
-﻿workflows:
+workflows:
   ios-testflight-prueba:
     name: PausaBox iOS - prueba con anuncios de muestra
     max_build_duration: 60
@@ -19,6 +19,12 @@
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
+
   ios-produccion:
     name: PausaBox iOS - produccion
     max_build_duration: 60
