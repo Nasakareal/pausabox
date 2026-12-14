@@ -57,6 +57,10 @@ void main() {
 
   testWidgets('El acabado exige todos los puntos y el curado antes de entregar',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(900, 1400);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     var board = ResinBoard(ResinDesign.forLevel(1)).autoDose(100);
     expect(board.solved, isTrue);
     bool? result;

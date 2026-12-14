@@ -34,7 +34,9 @@ class PremiumService extends ChangeNotifier {
     'PREMIUM_VERIFICATION_URL',
   );
 
-  final InAppPurchase _store = InAppPurchase.instance;
+  InAppPurchase get _store => InAppPurchase.instance;
+  bool get _supportsPurchases => !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android || IosReleaseConfig.isIOS);
   StreamSubscription<List<PurchaseDetails>>? _purchaseSubscription;
   Future<void>? _initialization;
   ProductDetails? _product;
@@ -56,6 +58,12 @@ class PremiumService extends ChangeNotifier {
 
   Future<void> _initialize() async {
     AdFreeAccess.clear();
+    if (!_supportsPurchases) {
+      _state = PremiumStoreState.storeUnavailable;
+      _message = 'Premium está disponible en Android y iOS.';
+      notifyListeners();
+      return;
+    }
     try {
       _purchaseSubscription ??= _store.purchaseStream.listen(
       _handlePurchaseUpdates,
@@ -187,6 +195,7 @@ class PremiumService extends ChangeNotifier {
   }
 
   Future<void> restore({bool silent = false}) async {
+    if (!_supportsPurchases) return;
     if (!silent) {
       _busy = true;
       _message = 'Restaurando compras…';
@@ -216,6 +225,7 @@ class PremiumService extends ChangeNotifier {
 
   Future<void> refresh() async {
     await initialize();
+    if (!_supportsPurchases) return;
     if (IosReleaseConfig.isIOS) {
       await _refreshIosEntitlement();
     }

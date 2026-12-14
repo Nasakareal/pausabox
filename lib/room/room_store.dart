@@ -20,11 +20,15 @@ import '../services/daily_play.dart';
 
 class RoomStore {
   static const key = 'pb_room_v1_state';
-  static Future<void> _operations = Future<void>.value();
+  static Future<void>? _operations;
 
   static Future<T> _serialize<T>(Future<T> Function() action) {
-    final result = _operations.then((_) => action());
-    _operations = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    final result = (_operations ?? Future<void>.value()).then((_) => action());
+    final tail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    _operations = tail;
+    tail.then((_) {
+      if (identical(_operations, tail)) _operations = null;
+    });
     return result;
   }
   Future<Map<String, int>> progress() async {

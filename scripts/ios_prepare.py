@@ -65,6 +65,14 @@ def main():
             info = plistlib.loads(z.read(entries[0]))
             if info.get('GADApplicationIdentifier') != app or info.get('CFBundleIdentifier') != 'com.mariobautista.pausabox':
                 fail('IPA con App ID incorrecto')
+            version = re.search(r'^version:\s*([^+\s]+)', (ROOT/'pubspec.yaml').read_text(encoding='utf-8'), re.M)
+            if not version or info.get('CFBundleShortVersionString') != version.group(1):
+                fail('IPA con version comercial distinta a pubspec.yaml')
+            build = os.environ.get('APP_STORE_BUILD_NUMBER')
+            if build and str(info.get('CFBundleVersion')) != build:
+                fail('IPA con numero de compilacion incorrecto')
+            if not info.get('CFBundleIcons', {}).get('CFBundlePrimaryIcon', {}).get('CFBundleIconName'):
+                fail('IPA sin icono principal registrado')
             if not info.get('UIApplicationSceneManifest') or not info.get('SKAdNetworkItems'):
                 fail('IPA sin configuracion de escenas o atribucion')
             if entries[0].replace('Info.plist', 'PrivacyInfo.xcprivacy') not in z.namelist():

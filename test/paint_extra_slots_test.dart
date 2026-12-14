@@ -103,7 +103,7 @@ void main() {
     var granted = false;
     var calls = 0;
     await tester
-        .pumpWidget(MaterialApp(home: PaintGamePage(watchRewarded: () async {
+        .pumpWidget(MaterialApp(home: PaintGamePage(generateInBackground: false, watchRewarded: () async {
       calls++;
       return granted;
     })));

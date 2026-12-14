@@ -49,7 +49,8 @@ String _colorLabel(Color color) {
 }
 
 class PaintGamePage extends StatefulWidget {
-  const PaintGamePage({super.key, this.watchRewarded});
+  const PaintGamePage({super.key, this.watchRewarded, this.generateInBackground = true});
+  final bool generateInBackground;
   final Future<bool> Function()? watchRewarded;
   @override
   State<PaintGamePage> createState() => _PaintGamePageState();
@@ -319,6 +320,11 @@ class _PaintGamePageState extends State<PaintGamePage>
     if (widget.watchRewarded == null) unawaited(RewardedAds.instance.preload());
   }
 
+  Future<PaintBoard> _generateBoard((int, int, List<int>, int) request) async {
+    if (!widget.generateInBackground) return _loadPaintBoard(request);
+    return compute(_loadPaintBoard, request);
+  }
+
   Future<void> _load() async {
     try {
       final level = await PaintProgress.level();
@@ -330,7 +336,7 @@ class _PaintGamePageState extends State<PaintGamePage>
         version = PaintPuzzle.latestVersion;
       }
       final extraSlots = await PaintProgress.extraSlots(level);
-      final board = await compute(_loadPaintBoard, (
+      final board = await _generateBoard((
         level,
         version,
         moves,
@@ -556,7 +562,7 @@ class _PaintGamePageState extends State<PaintGamePage>
           puzzle.version < PaintPuzzle.latestVersion &&
           moves.isEmpty;
       final board = useNewArt
-          ? await compute(_loadPaintBoard, (
+          ? await _generateBoard((
               puzzle.level,
               PaintPuzzle.latestVersion,
               moves,

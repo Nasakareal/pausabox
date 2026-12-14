@@ -9,7 +9,7 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const MaterialApp(
-      home: BottleGamePage(difficulty: BottleDifficulty.extreme),
+      home: BottleGamePage(difficulty: BottleDifficulty.extreme, generateInBackground: false),
     ));
     await tester.pumpAndSettle();
     expect(find.text('Capacidad por botella: 6 capas'), findsOneWidget);

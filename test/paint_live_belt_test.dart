@@ -14,7 +14,7 @@ void main() {
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(
-        MaterialApp(home: PaintGamePage(watchRewarded: () async => false)));
+        MaterialApp(home: PaintGamePage(generateInBackground: false, watchRewarded: () async => false)));
     await tester.pumpAndSettle();
     final puzzle = PaintPuzzle.generate(1);
     final first = puzzle.solution.first;
@@ -114,7 +114,7 @@ void main() {
   testWidgets('Pausa y reinicio durante una animación activa', (tester) async {
     SharedPreferences.setMockInitialValues({'pb_paint_extra_slots_1': 2});
     await tester.pumpWidget(
-        MaterialApp(home: PaintGamePage(watchRewarded: () async => false)));
+        MaterialApp(home: PaintGamePage(generateInBackground: false, watchRewarded: () async => false)));
     await tester.pumpAndSettle();
     final lane = find.byKey(
         ValueKey('paint-lane-${PaintPuzzle.generate(1).solution.first}'));

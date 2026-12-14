@@ -86,23 +86,42 @@ void main() {
   testWidgets('Pintura Pop guarda la selección y ejecuta la animación',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const MaterialApp(home: PaintGamePage()));
+    await tester.binding.setSurfaceSize(const Size(500, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(
+        home: PaintGamePage(generateInBackground: false)));
     await tester.pumpAndSettle();
-    expect(find.byType(SandStage), findsOneWidget);
+    final stage = find.byType(SandStage);
+    expect(stage, findsOneWidget);
     expect(find.text('Fresa'), findsOneWidget);
     final puzzle = PaintPuzzle.generate(1);
     final first = puzzle.solution.first;
     final lane = find.byKey(ValueKey('paint-lane-$first'));
+    final expected = PaintBoard.restore(puzzle, [-(first + 2)]);
+    final percent = (expected.collected * 100 / puzzle.total).floor();
+    expect(percent, greaterThan(0));
     await tester.ensureVisible(lane);
+    final position = Scrollable.of(tester.element(lane)).position;
     await tester.tap(lane);
     await tester.pump();
-    await tester.pumpAndSettle();
+    position.jumpTo(position.minScrollExtent);
+    await tester.pump();
+    for (var tick = 0; tick < expected.liveTick + 24; tick++) {
+      if (tester.widget<SandStage>(stage).board.collected == expected.collected) {
+        break;
+      }
+      await tester.pump(const Duration(milliseconds: 240));
+      await tester.pump();
+    }
+    final actual = tester.widget<SandStage>(stage).board;
     expect(await PaintProgress.load(1), [-(first + 2)]);
+    expect(actual.collected, expected.collected,
+        reason: 'Arena recogida tras ${actual.liveTick} pasos; '
+            'esperados ${expected.liveTick}');
+    expect(actual.cells, expected.cells);
+    expect(find.text('$percent% limpio'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    final expected = PaintBoard.restore(puzzle, [-(first + 2)]);
-    expect(
-        find.text(
-            '${(expected.collected * 100 / puzzle.total).floor()}% limpio'),
-        findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }

@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class DailyPlay {
   static const key = 'pb_daily_play_days_v1';
-  static Future<void> _writes = Future<void>.value();
+  static Future<void>? _writes;
 
   static String dayKey(DateTime date) {
     final local = date.toLocal();
@@ -16,7 +16,7 @@ class DailyPlay {
 
   static Future<void> record({DateTime? now}) {
     final day = dayKey(now ?? DateTime.now());
-    _writes = _writes.then((_) async {
+    final tail = (_writes ?? Future<void>.value()).then((_) async {
       final prefs = await SharedPreferences.getInstance();
       final days = prefs.getStringList(key) ?? <String>[];
       if (days.contains(day)) return;
@@ -26,7 +26,11 @@ class DailyPlay {
     }).catchError((Object error) {
       debugPrint('DAILY PLAY: $error');
     });
-    return _writes;
+    _writes = tail;
+    tail.then((_) {
+      if (identical(_writes, tail)) _writes = null;
+    });
+    return tail;
   }
 
   static Future<List<String>> days() async {

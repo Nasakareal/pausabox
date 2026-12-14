@@ -18,7 +18,7 @@ Publica una política de privacidad real en una URL pública HTTPS bajo tu contr
 
 ## 4. Codemagic
 
-Conecta el repositorio y configura la integración de App Store Connect con el nombre `codemagic` (o cambia ese nombre en `codemagic.yaml`). Configura certificados de distribución/perfiles de App Store para el bundle ID. Crea el grupo de variables `pausabox_ios`:
+Conecta el repositorio y configura la integración de App Store Connect con el nombre `Codemagic Seguridad Vial` (nombre actual en `codemagic.yaml`). Configura certificados de distribución/perfiles de App Store para el bundle ID. Crea el grupo de variables `pausabox_ios`:
 
 | Variable | Valor |
 | --- | --- |
@@ -30,9 +30,9 @@ Conecta el repositorio y configura la integración de App Store Connect con el n
 | PAUSABOX_PRIVACY_URL | URL de privacidad real |
 | PAUSABOX_IOS_PREMIUM_ID | opcional: `pausabox_premium` |
 | PAUSABOX_TERMS_URL | opcional: EULA de Apple por defecto |
-| APP_STORE_BUILD_NUMBER | número superior al último cargado en App Store Connect, recomendado 17 o mayor según historial |
+| APP_STORE_BUILD_NUMBER | número superior al último cargado en App Store Connect, 18 si el último cargado es 17; de otro modo usa el siguiente disponible |
 
-El workflow `ios-testflight-prueba` compila un IPA firmado con IDs oficiales de prueba; no lo sube automáticamente. Puedes subirlo manualmente a TestFlight para pruebas internas. La URL de privacidad se necesita también en pruebas si quieres probar compras. El workflow `ios-produccion` exige IDs reales y URL de privacidad, compila, analiza y ejecuta tests; sube a App Store Connect sin enviar a revisión ni publicar automáticamente. No ejecutes `flutter build ipa` directamente para producción: el script reemplaza el App ID nativo y valida el IPA. `Info.plist` conserva el ID oficial de muestra en el código fuente para que el desarrollo local no genere tráfico real por accidente. Los tests de producción no garantizan disponibilidad de anuncios ni aprobación de Apple. Si ya usaste número 16, asigna un número superior al último disponible. Para compilar manualmente en macOS, configura las variables y firma de Xcode y ejecuta `bash scripts/ios_build.sh production` o `bash scripts/ios_build.sh test`.
+El workflow `ios-testflight-prueba` compila un IPA firmado con IDs oficiales de prueba y lo sube a App Store Connect sin enviarlo a revisión comercial. Ejecuta solo las pruebas de diagnóstico seleccionadas; producción conserva todas las pruebas. La URL de privacidad se necesita también en pruebas si quieres probar compras. El workflow `ios-produccion` exige IDs reales y URL de privacidad, compila, analiza y ejecuta tests; sube a App Store Connect sin enviar a revisión ni publicar automáticamente. No ejecutes `flutter build ipa` directamente para producción: el script reemplaza el App ID nativo y valida el IPA. `Info.plist` conserva el ID oficial de muestra en el código fuente para que el desarrollo local no genere tráfico real por accidente. Los tests de producción no garantizan disponibilidad de anuncios ni aprobación de Apple. Si ya usaste número 16, asigna un número superior al último disponible. Para compilar manualmente en macOS, configura las variables y firma de Xcode y ejecuta `bash scripts/ios_build.sh production` o `bash scripts/ios_build.sh test`.
 
 ## 5. Prueba real antes de revisión
 

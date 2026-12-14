@@ -91,6 +91,10 @@ void main() {
   });
   testWidgets('Cancelar una herramienta no completa las tareas',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(900, 1400);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final board = ResinBoard(ResinDesign.forLevel(1)).autoDose(100);
     var ads = 0;
     await tester.pumpWidget(MaterialApp(
