@@ -2801,8 +2801,9 @@ class _LaneAssault extends StatefulWidget {
 }
 
 class _LaneObject {
-  _LaneObject(this.lane, this.position, this.kind, this.value);
-  final int lane, kind;
+  _LaneObject(this.lane, this.position, this.kind, this.value, {this.reward = 0, this.multiply = false});
+  final int lane, kind, reward;
+  final bool multiply;
   final double position;
   int value;
   bool used = false;
@@ -2813,10 +2814,11 @@ class _LaneAssaultState extends State<_LaneAssault>
   late final Ticker ticker;
   Duration? last;
   final objects = <_LaneObject>[];
-  double distance = 0, x = 0, target = 0, shot = 0;
+  double distance = 0, x = 0, target = 0, shot = 0, clock = 0;
   int count = 5;
   bool running = false, won = false, lost = false, saving = false;
   String? error;
+  static const courseLength = 120.0;
 
   @override
   void initState() {
@@ -2829,14 +2831,19 @@ class _LaneAssaultState extends State<_LaneAssault>
   void reset() {
     objects.clear();
     final random = math.Random(widget.level);
-    for (var i = 0; i < 18; i++) {
-      final pos = 8.0 + i * 5;
-      final side = i.isEven ? -1 : 1;
-      objects.add(_LaneObject(side, pos, i % 4 == 0 ? 1 : 0, i % 4 == 0 ? 2 : 2 + random.nextInt(5)));
-      objects.add(_LaneObject(-side, pos, 2, 12 + i * 4));
-      objects.add(_LaneObject(0, pos + 2, 3, 8 + i * 3 + widget.level));
+    for (var i = 0; i < 35; i++) {
+      final pos = 5.0 + i * 3.2;
+      objects.add(_LaneObject(-1, pos, 0, 1 + random.nextInt(3)));
+      if (i % 7 == 0 && i > 0) {
+        objects.add(_LaneObject(1, pos, 2, 30 + i * 12, reward: 2, multiply: true));
+      } else if (i % 5 == 0) {
+        objects.add(_LaneObject(1, pos, 1, 2));
+      } else {
+        objects.add(_LaneObject(1, pos, 0, 8 + i * 2));
+      }
+      if (i > 1) objects.add(_LaneObject(0, pos, 3, 12 + i * 3 + widget.level));
     }
-    distance = x = target = shot = 0;
+    distance = x = target = shot = clock = 0;
     count = 5;
     running = won = lost = saving = false;
     error = null;
@@ -2848,21 +2855,20 @@ class _LaneAssaultState extends State<_LaneAssault>
     if (!running || prev == null) return;
     final dt = ((now - prev).inMicroseconds / 1000000).clamp(0.0, .05).toDouble();
     setState(() {
-      distance += dt * 2.5;
-      x += (target - x) * math.min(1.0, dt * 12);
+      distance += dt * 1.65;
+      clock += dt;
+      x += (target - x) * (1 - math.exp(-dt * 8));
       shot += dt;
-      final fire = shot >= .18;
+      final fire = shot >= .12;
       if (fire) shot = 0;
-      final lane = x < -.33 ? -1 : x > .33 ? 1 : 0;
+      final lane = x < -.34 ? -1 : x > .34 ? 1 : 0;
       if (fire) {
         for (final o in objects) {
           final gap = o.position - distance;
-          if (o.used || o.lane != lane || o.kind < 2 || gap <= 0 || gap > 14) continue;
-          o.value -= math.max(1, count ~/ 3);
-          if (o.value <= 0) {
-            o.used = true;
-            if (o.kind == 2) count = math.min(999, count + 8);
-          }
+          if (o.used || o.lane != lane || o.kind < 2 || gap <= 0 || gap > 18) continue;
+          if (o.value <= 0) continue;
+          o.value = math.max(0, o.value - math.max(1, count ~/ 5));
+          if (o.value == 0 && o.kind == 3) o.used = true;
           break;
         }
       }
@@ -2870,11 +2876,15 @@ class _LaneAssaultState extends State<_LaneAssault>
         if (o.used || o.position > distance) continue;
         o.used = true;
         if (o.lane != lane) continue;
-        if (o.kind == 0) count = math.min(999, count + o.value);
-        if (o.kind == 1) count = math.min(999, count * o.value);
-        if (o.kind >= 2) count = math.max(0, count - o.value);
+        if (o.kind == 0) count = math.min(9999, count + o.value);
+        if (o.kind == 1) count = math.min(9999, count * o.value);
+        if (o.kind == 2 && o.value == 0) {
+          count = math.min(9999, o.multiply ? count * o.reward : count + o.reward);
+        } else if (o.kind >= 2) {
+          count = math.max(0, count - o.value);
+        }
       }
-      if (count == 0 || distance >= 100) {
+      if (count == 0 || distance >= courseLength) {
         running = false;
         lost = count == 0;
         won = !lost;
@@ -2914,12 +2924,13 @@ class _LaneAssaultState extends State<_LaneAssault>
         void steer(double dx) => target = (dx / box.maxWidth * 2 - 1).clamp(-1.0, 1.0).toDouble();
         return Stack(fit: StackFit.expand, children: [
           GestureDetector(behavior: HitTestBehavior.opaque,
+            onHorizontalDragStart: (d) => steer(d.localPosition.dx),
             onHorizontalDragUpdate: (d) => steer(d.localPosition.dx),
             onTapDown: (d) => steer(d.localPosition.dx),
-            child: CustomPaint(painter: _LaneAssaultPainter(objects, distance, x, count, shot))),
+            child: CustomPaint(painter: _LaneAssaultPainter(objects, distance, x, count, clock))),
           Positioned(top: 12, left: 20, right: 20, child: Column(children: [
-            LinearProgressIndicator(value: (distance / 100).clamp(0.0, 1.0).toDouble()),
-            Text('${distance.clamp(0, 100).floor()}% · $count unidades', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            LinearProgressIndicator(value: (distance / courseLength).clamp(0.0, 1.0).toDouble()),
+            Text('${(distance / courseLength * 100).clamp(0, 100).floor()}% · $count unidades', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ])),
           if (!running) Center(child: Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(won ? '¡Victoria!' : lost ? 'Intenta nuevamente' : 'Asalto de carriles'),
@@ -2934,50 +2945,91 @@ class _LaneAssaultState extends State<_LaneAssault>
 }
 
 class _LaneAssaultPainter extends CustomPainter {
-  _LaneAssaultPainter(this.objects, this.distance, this.x, this.count, this.shot);
+  _LaneAssaultPainter(this.objects, this.distance, this.x, this.count, this.clock);
   final List<_LaneObject> objects;
-  final double distance, x, shot;
+  final double distance, x, clock;
   final int count;
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final p = Paint();
-    canvas.drawRect(Offset.zero & size, p..color = const Color(0xff245d82));
+    canvas.drawRect(Offset.zero & size, p..color = const Color(0xff286d98));
     Offset project(double lane, double gap) {
-      final t = (1 - gap / 25).clamp(0.0, 1.0).toDouble();
-      return Offset(w / 2 + lane * w * (.08 + .23 * t), h * (.12 + .70 * t));
+      final t = (1 - gap / 30).clamp(0.0, 1.0).toDouble();
+      return Offset(w / 2 + lane * w * (.075 + .23 * t), h * (.08 + .70 * t * t));
     }
-    final road = Path()..moveTo(w * .36, h * .12)..lineTo(w * .64, h * .12)..lineTo(w, h)..lineTo(0, h)..close();
-    canvas.drawPath(road, p..color = const Color(0xff535b62));
+    final road = Path()..moveTo(w * .38, h * .08)..lineTo(w * .62, h * .08)..lineTo(w, h)..lineTo(0, h)..close();
+    canvas.drawPath(road, p..color = const Color(0xff525961));
+    for (final side in [-1.55, 1.55]) {
+      canvas.drawLine(project(side, 30), project(side, 0), p..color = const Color(0xffdce5e9)..strokeWidth = 5);
+    }
     for (final lane in [-.5, .5]) {
-      canvas.drawLine(project(lane, 25), project(lane, 0), p..color = Colors.white70..strokeWidth = 2);
+      for (var i = 0; i < 12; i++) {
+        final gap = i * 2.7 - distance % 2.7;
+        if (gap < 0) continue;
+        canvas.drawLine(project(lane, gap), project(lane, gap + 1.3), p..color = Colors.white54..strokeWidth = 2);
+      }
     }
     void label(String value, Offset center, double font) {
-      final tp = TextPainter(text: TextSpan(text: value, style: TextStyle(color: Colors.white, fontSize: font, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Colors.black, blurRadius: 3)])), textDirection: TextDirection.ltr)..layout();
+      final tp = TextPainter(text: TextSpan(text: value, style: TextStyle(color: Colors.white, fontSize: font, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Colors.black, blurRadius: 4)])), textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
     }
-    for (final o in objects.reversed) {
+    void character(Offset pos, double scale, bool enemy, int index) {
+      canvas.save();
+      canvas.translate(pos.dx, pos.dy);
+      canvas.scale(scale);
+      final stride = math.sin(clock * 11 + index * 1.7) * 3;
+      final body = enemy ? const Color(0xffe66b42) : const Color(0xff3978e5);
+      canvas.drawOval(const Rect.fromLTWH(-8, -3, 16, 7), p..color = const Color(0x55000000));
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-6, -8 + stride, 5, 10), const Radius.circular(2)), p..color = const Color(0xff263344));
+      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(1, -8 - stride, 5, 10), const Radius.circular(2)), p);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-8, -20, 16, 14), const Radius.circular(5)), p..color = body);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-10, -19, 4, 11), const Radius.circular(2)), p..color = body);
+      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(6, -19, 4, 11), const Radius.circular(2)), p);
+      canvas.drawCircle(const Offset(0, -24), 7, p..color = const Color(0xff202e43));
+      canvas.drawCircle(const Offset(-1, -25), 6, p..color = body);
+      canvas.drawOval(const Rect.fromLTWH(-4, -29, 5, 3), p..color = Colors.white38);
+      if (!enemy) canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(7, -26, 4, 14), const Radius.circular(1)), p..color = const Color(0xff263344));
+      canvas.restore();
+    }
+    final visible = objects.where((o) => !o.used && o.position >= distance && o.position - distance <= 30).toList()
+      ..sort((a, b) => b.position.compareTo(a.position));
+    for (final o in visible) {
       final gap = o.position - distance;
-      if (o.used || gap < 0 || gap > 25) continue;
       final pos = project(o.lane.toDouble(), gap);
-      final scale = (1 - gap / 25).clamp(.15, 1.0).toDouble();
-      final width = w * (.09 + .15 * scale);
+      final scale = (1 - gap / 30).clamp(.15, 1.0).toDouble();
+      final width = w * (.07 + .16 * scale);
       if (o.kind == 3) {
-        for (var i = 0; i < math.min(o.value, 30); i++) {
-          canvas.drawCircle(pos + Offset((i % 5 - 2) * width / 5, -(i ~/ 5) * 10 * scale), 4 + 5 * scale, p..color = _red);
+        for (var i = 0; i < math.min(o.value, 24); i++) {
+          character(pos + Offset((i % 5 - 2) * width / 5, -(i ~/ 5) * 9 * scale), .22 + .65 * scale, true, i);
         }
       } else {
-        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: pos, width: width, height: 12 + 35 * scale), const Radius.circular(5)), p..color = o.kind == 0 ? Colors.green : o.kind == 1 ? Colors.amber.shade800 : Colors.brown);
+        final rect = Rect.fromCenter(center: pos - Offset(0, 14 * scale), width: width, height: 12 + 35 * scale);
+        final color = o.kind == 2 && o.value > 0 ? const Color(0xff875c42) : o.lane < 0 ? const Color(0xff29bd45) : const Color(0xffd5a221);
+        canvas.drawRRect(RRect.fromRectAndRadius(rect.shift(Offset(0, 4 * scale)), const Radius.circular(5)), p..color = const Color(0xff263344));
+        canvas.drawRRect(RRect.fromRectAndRadius(rect, const Radius.circular(5)), p..color = color);
+        canvas.drawRRect(RRect.fromRectAndRadius(rect.deflate(2), const Radius.circular(4)), p..color = Colors.white24..style = PaintingStyle.stroke..strokeWidth = 2);
+        p.style = PaintingStyle.fill;
+        final value = o.kind == 0 ? '+${o.value}' : o.kind == 1 ? '×${o.value}' : o.value > 0 ? '${o.value}' : '×${o.reward}';
+        label(value, rect.center, 10 + 13 * scale);
+        if (o.kind == 2 && o.value > 0) label('×${o.reward}', rect.topCenter - Offset(0, 9 * scale), 9 + 10 * scale);
       }
-      label(o.kind == 0 ? '+${o.value}' : o.kind == 1 ? '×${o.value}' : '${o.value}', pos, 10 + 13 * scale);
     }
     final player = project(x, 0);
-    for (var i = 0; i < math.min(count, 30); i++) {
-      final pos = player + Offset((i % 5 - 2) * 11.0, (i ~/ 5) * 9.0);
-      canvas.drawCircle(pos, 6, p..color = _blue);
-      canvas.drawLine(pos - const Offset(0, 7), pos - Offset(0, 24 + shot * 120), p..color = Colors.cyanAccent..strokeWidth = 2);
+    final shown = math.min(count, 65);
+    final columns = math.min(7, math.sqrt(shown).ceil());
+    for (var i = 0; i < shown; i++) {
+      final pos = player + Offset((i % columns - (columns - 1) / 2) * 12, (i ~/ columns) * 7.0);
+      character(pos, .85, false, i);
     }
-    label('$count', player + const Offset(0, -24), 20);
+    for (var i = 0; i < math.min(count, 14); i++) {
+      final phase = (clock * 2.4 + i * .137) % 1;
+      final origin = player + Offset((i % 7 - 3) * 9.0, -22);
+      final dest = project(x, 23);
+      final pos = Offset.lerp(origin, dest, phase)!;
+      canvas.drawLine(pos, pos + const Offset(0, -9), p..color = Colors.cyanAccent..strokeWidth = 2.5);
+    }
+    label('$count', player + const Offset(0, -43), 22);
   }
   @override
   bool shouldRepaint(covariant _LaneAssaultPainter oldDelegate) => true;
