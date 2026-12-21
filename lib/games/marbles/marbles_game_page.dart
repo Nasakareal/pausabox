@@ -415,6 +415,7 @@ class _MarblesGamePageState extends State<MarblesGamePage>
     _syncMusic();
     final earned = await _rewardedAds.watch();
     if (!mounted) return;
+    if (earned) RewardedAds.instance.recordRewardEarned();
     if (earned && identical(_game, game) && _rewardGate.availableFor(kind)) {
       final applied = switch (kind) {
         MarblesRewardType.continueGame => game.continueAfterReward(),
