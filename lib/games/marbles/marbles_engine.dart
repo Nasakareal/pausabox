@@ -281,6 +281,77 @@ class CanicasEngine {
   int shotsFired = 0;
   int clearedBalls = 0;
 
+
+  Map<String, dynamic> snapshot() => {
+    'version': 1, 'level': level, 'status': status.name,
+    'aim': [aim.dx, aim.dy],
+    'current': [current.color, current.kind.index],
+    'next': [next.color, next.kind.index],
+    'elapsed': elapsed,
+    'slowTime': slowTime,
+    'frozenTime': frozenTime,
+    'reverseTime': reverseTime,
+    'shake': shake,
+    'lastClearTime': lastClearTime,
+    'nextShotTime': nextShotTime,
+    'warningCooldown': warningCooldown,
+    'score': score,
+    'combo': combo,
+    'shotsFired': shotsFired,
+    'clearedBalls': clearedBalls,
+    'lanes': [for (final lane in lanes) {
+      'spawned': lane.spawned,
+      'balls': [for (final b in lane.balls) [b.color, b.distance,
+        b.connectedToPrevious, b.retractAcrossGap, b.power.index, b.rollPhase, b.displayDistance]],
+    }],
+    'projectiles': [for (final p in projectiles) [
+      p.position.dx, p.position.dy, p.velocity.dx, p.velocity.dy,
+      p.ammo.color, p.ammo.kind.index]],
+  };
+
+  factory CanicasEngine.fromSnapshot(Map<String, dynamic> data) {
+    if (data['version'] != 1) throw const FormatException('Canicas snapshot version');
+    final game = CanicasEngine(level: data['level'] as int);
+    double number(dynamic v) => (v as num).toDouble();
+    MarbleAmmo ammo(dynamic v) => MarbleAmmo(v[0] as int, MarbleShotKind.values[v[1] as int]);
+    final savedLanes = data['lanes'] as List;
+    if (savedLanes.length != game.lanes.length) throw const FormatException('Canicas lanes');
+    for (var i = 0; i < game.lanes.length; i++) {
+      final lane = game.lanes[i];
+      final saved = savedLanes[i];
+      lane.spawned = saved['spawned'] as int;
+      lane.balls.clear();
+      for (final b in saved['balls'] as List) {
+        lane.balls.add(MarbleBall(b[0] as int, number(b[1]),
+          connectedToPrevious: b[2] as bool, retractAcrossGap: b[3] as bool,
+          power: MarblePower.values[b[4] as int], rollPhase: number(b[5]))
+          ..displayDistance = number(b[6]));
+      }
+    }
+    game.current = ammo(data['current']);
+    game.next = ammo(data['next']);
+    game.aim = Offset(number(data['aim'][0]), number(data['aim'][1]));
+    game.elapsed = number(data['elapsed']);
+    game.slowTime = number(data['slowTime']);
+    game.frozenTime = number(data['frozenTime']);
+    game.reverseTime = number(data['reverseTime']);
+    game.shake = number(data['shake']);
+    game.lastClearTime = number(data['lastClearTime']);
+    game.nextShotTime = number(data['nextShotTime']);
+    game.warningCooldown = number(data['warningCooldown']);
+    game.score = data['score'] as int;
+    game.combo = data['combo'] as int;
+    game.shotsFired = data['shotsFired'] as int;
+    game.clearedBalls = data['clearedBalls'] as int;
+    for (final p in data['projectiles'] as List) {
+      game.projectiles.add(MarbleProjectile(Offset(number(p[0]), number(p[1])),
+        Offset(number(p[2]), number(p[3])), MarbleAmmo(p[4] as int, MarbleShotKind.values[p[5] as int])));
+    }
+    game.events.clear();
+    game.status = MarbleStatus.paused;
+    return game;
+  }
+
   double get progress {
     var result = 0.0;
     for (final lane in lanes) {
