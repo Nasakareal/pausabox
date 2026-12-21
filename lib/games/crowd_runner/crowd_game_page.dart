@@ -2806,6 +2806,7 @@ class _LaneObject {
   double position;
   int value;
   bool used = false;
+  int hitPoints = 0;
 }
 
 class _LaneAssaultState extends State<_LaneAssault>
@@ -2819,9 +2820,9 @@ class _LaneAssaultState extends State<_LaneAssault>
   bool clash = false;
   bool running = false, won = false, lost = false, saving = false;
   String? error;
-  static const courseLength = 39.4;
-  static const roadSpeed = 2.6;
-  static const hordeSpeed = .9;
+  static const courseLength = 260.0;
+  static const roadSpeed = 5.2;
+  static const hordeSpeed = 3.0;
 
   @override
   void initState() {
@@ -2834,24 +2835,21 @@ class _LaneAssaultState extends State<_LaneAssault>
   void reset() {
     objects.clear();
     final random = math.Random(widget.level);
-    final tier = math.min(10, widget.level ~/ 8);
-    const safe = [7, 6, 10, 10, 13, 12, 15];
-    const alternate = [3, 2, 20, 2, 5, 24, 8];
-    for (var i = 0; i < safe.length; i++) {
-      final pos = 3.0 + i * 5.2;
+    final tier = math.min(12, widget.level ~/ 4 - 1);
+    for (var i = 0; i < 18; i++) {
+      final pos = 8.0 + i * 12;
       final side = random.nextBool() ? -1 : 1;
-      objects.add(_LaneObject(side, pos, 0, safe[i] + tier));
-      final kind = i == 1 || i == 3 ? 1 : i == 2 || i == 5 ? 2 : 0;
-      if (kind == 2) {
-        objects.add(_LaneObject(-side, pos, 2,
-          (i == 2 ? 12 : 38) + tier * 2,
-          reward: alternate[i] + tier));
-      } else {
-        objects.add(_LaneObject(-side, pos, kind,
-          alternate[i] + (kind == 0 ? tier : 0)));
-      }
+      objects.add(_LaneObject(side, pos, 0, 5 + i ~/ 3));
+      objects.add(_LaneObject(-side, pos, i == 3 || i == 11 ? 1 : 2,
+        i == 3 || i == 11 ? 2 : 20 + i * 5 + tier * 3, reward: 12 + i));
     }
-    horde = _LaneObject(0, 55.0, 3, 125 + tier * 7);
+    for (var i = 0; i < 36; i++) {
+      final armored = i % 4 == 2;
+      final lane = i % 3 - 1;
+      objects.add(_LaneObject(lane, 24.0 + i * 10.5, 3,
+        8 + i ~/ 3 + tier, reward: armored ? 5 : i % 3 == 0 ? 2 : 1));
+    }
+    horde = _LaneObject(0, 410, 3, 90 + tier * 12, reward: 4);
     objects.add(horde);
     distance = x = target = shot = clock = hordeShot = 0;
     count = 8;
@@ -2867,62 +2865,63 @@ class _LaneAssaultState extends State<_LaneAssault>
     final dt = ((now - prev).inMicroseconds / 1000000).clamp(0.0, .05).toDouble();
     setState(() {
       clock += dt;
-      x += (target - x) * (1 - math.exp(-dt * 35));
-      if (!clash) {
-        distance += dt * roadSpeed;
-        horde.position -= dt * hordeSpeed;
-        final lane = x < -.24 ? -1 : x > .24 ? 1 : 0;
-        shot += dt;
-        if (shot >= .15) {
-          shot -= .15;
-          for (final o in objects) {
-            final gap = o.position - distance;
-            if (o.used || o.kind != 2 || o.value == 0 ||
-                o.lane != lane || gap <= 0 || gap > 8) continue;
-            o.value = math.max(0, o.value - math.max(1, count ~/ 8));
-            break;
-          }
-        }
-        for (final o in objects) {
-          if (o.kind == 3 || o.used || o.position > distance) continue;
-          o.used = true;
-          if (o.lane != lane) continue;
-          if (o.kind == 0) count += o.value;
-          if (o.kind == 1) count *= o.value;
-          if (o.kind == 2) {
-            if (o.value == 0) {
-              count += o.reward;
-            } else {
-              count = math.max(0, count - o.value);
-            }
-          }
-        }
-        final gap = horde.position - distance;
-        if (gap <= 9 && gap > 2) {
-          hordeShot += dt;
-          if (hordeShot >= .3) {
-            hordeShot -= .3;
-            horde.value = math.max(0, horde.value - (1 + count ~/ 55).clamp(1, 3).toInt());
-          }
-        }
-        if (gap <= 2) {
-          clash = true;
-          horde.position = distance + 2;
-          hordeShot = 0;
-        }
-      } else {
-        hordeShot += dt;
-        if (hordeShot >= .08) {
-          hordeShot -= .08;
-          final exchange = math.min(6, math.min(count, horde.value));
-          count -= exchange;
-          horde.value -= exchange;
+      x += (target - x) * (1 - math.exp(-dt * 22));
+      distance = math.min(courseLength, distance + dt * roadSpeed);
+      final lane = x < -.33 ? -1 : x > .33 ? 1 : 0;
+      for (final o in objects) {
+        if (o.kind == 3 && !o.used) {
+          o.position = math.max(distance, o.position - dt * hordeSpeed);
         }
       }
-      if (count == 0 || horde.value == 0) {
+      shot += dt;
+      while (shot >= .12) {
+        shot -= .12;
+        final targets = objects.where((o) => !o.used && o.value > 0 &&
+          (o.kind == 2 || o.kind == 3) && o.lane == lane &&
+          o.position >= distance && o.position - distance <= 55).toList()
+          ..sort((a,b) => a.position.compareTo(b.position));
+        if (targets.isNotEmpty) {
+          final o = targets.first;
+          final damage = math.max(1, math.sqrt(count).floor());
+          if (o.kind == 3) {
+            o.hitPoints += damage;
+            final defeated = math.min(o.value, o.hitPoints ~/ o.reward);
+            o.hitPoints -= defeated * o.reward;
+            o.value -= defeated;
+            if (o.value == 0) o.used = true;
+          } else {
+            o.value = math.max(0, o.value - damage);
+          }
+        }
+      }
+      for (final o in objects) {
+        if (o.used || o.kind == 3 || o.position > distance) continue;
+        o.used = true;
+        if (o.lane != lane) continue;
+        if (o.kind == 0) count += o.value;
+        if (o.kind == 1) count *= o.value;
+        if (o.kind == 2) count += o.value == 0 ? o.reward : -math.min(count, o.value);
+        count = math.min(180, count);
+      }
+      hordeShot += dt;
+      if (hordeShot >= .25) {
+        hordeShot -= .25;
+        for (final o in objects) {
+          if (o.used || o.kind != 3 || o.position > distance + .5) continue;
+          if (o.lane == lane || o == horde) {
+            final loss = math.min(count, math.max(1, o.value ~/ 8));
+            count -= loss;
+            o.value = math.max(0, o.value - loss);
+            if (o.value == 0) o.used = true;
+          } else if (o != horde) {
+            o.used = true;
+          }
+        }
+      }
+      if (count <= 0 || (distance >= courseLength && horde.value == 0)) {
         running = false;
-        lost = count == 0;
-        won = !lost && horde.value == 0;
+        lost = count <= 0;
+        won = !lost;
       }
     });
   }
@@ -2964,7 +2963,7 @@ class _LaneAssaultState extends State<_LaneAssault>
             child: CustomPaint(painter: _LaneAssaultPainter(objects, distance, x, count, clock))),
           Positioned(top: 12, left: 20, right: 20, child: Column(children: [
             LinearProgressIndicator(value: (distance / courseLength).clamp(0.0, 1.0).toDouble()),
-            Text('$count aliados · ${horde.value} rivales', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            Text('$count aliados · ${(distance / courseLength * 100).floor()}% · ${objects.where((o) => o.kind == 3 && !o.used).fold<int>(0, (sum, o) => sum + o.value)} rivales', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ])),
           if (!running) Center(child: Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(won ? '¡Victoria!' : lost ? 'Intenta nuevamente' : 'Asalto de carriles'),
@@ -3041,7 +3040,7 @@ class _LaneAssaultPainter extends CustomPainter {
           character(pos + Offset((i % columns - (columns - 1) / 2) * spacing,
             -(i ~/ columns) * spacing * .58), .25 + .55 * scale, true, i);
         }
-        label('${o.value}', pos - Offset(0, 24 + 53 * scale), 12 + 8 * scale);
+        label('${o.value}${o.reward > 1 ? ' · ${o.reward} PV' : ''}', pos - Offset(0, 24 + 53 * scale), 12 + 8 * scale);
       } else {
         final rect = Rect.fromCenter(center: pos - Offset(0, 14 * scale), width: width, height: 12 + 35 * scale);
         final color = o.kind == 2 && o.value > 0 ? const Color(0xff875c42) : o.kind == 1 ? const Color(0xff2188c9) : const Color(0xff29bd45);
@@ -3064,7 +3063,7 @@ class _LaneAssaultPainter extends CustomPainter {
     for (var i = 0; i < math.min(count, 14); i++) {
       final phase = (clock * 2.4 + i * .137) % 1;
       final origin = player + Offset((i % 7 - 3) * 9.0, -22);
-      final dest = project(x, 9);
+      final dest = project(x, 55);
       final pos = Offset.lerp(origin, dest, phase)!;
       canvas.drawLine(pos, pos + const Offset(0, -9), p..color = Colors.cyanAccent..strokeWidth = 2.5);
     }
