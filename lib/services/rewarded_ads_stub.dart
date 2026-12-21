@@ -19,6 +19,8 @@ class RewardedAds {
 
   void recordOrganicCompletion() {}
 
+  void recordRewardEarned() {}
+
   void recordExternalInterstitialShown() {}
 
   Future<void> preload() async {}
