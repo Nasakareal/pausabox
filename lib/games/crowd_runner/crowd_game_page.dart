@@ -631,6 +631,18 @@ class _CrowdGamePageState extends State<CrowdGamePage>
   @override
   Widget build(BuildContext context) {
     final stage = _stage;
+    if (stage != null && stage.level % 4 == 0) {
+      return _LaneAssault(key: ValueKey(stage.level), level: stage.level,
+        onWin: () async {
+          await CrowdProgress.finish(stage.level, stars: 3);
+          final frontier = await CrowdProgress.level();
+          final medals = await CrowdProgress.medals();
+          if (!mounted) return;
+          _frontier = frontier;
+          _medals = medals;
+          _reset(stage.level + 1);
+        });
+    }
     return PopScope(
       canPop: !_adBusy && !_saving,
       child: Scaffold(
@@ -2778,4 +2790,195 @@ class _RoadPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RoadPainter oldDelegate) => true;
+}
+
+class _LaneAssault extends StatefulWidget {
+  const _LaneAssault({super.key, required this.level, required this.onWin});
+  final int level;
+  final Future<void> Function() onWin;
+  @override
+  State<_LaneAssault> createState() => _LaneAssaultState();
+}
+
+class _LaneObject {
+  _LaneObject(this.lane, this.position, this.kind, this.value);
+  final int lane, kind;
+  final double position;
+  int value;
+  bool used = false;
+}
+
+class _LaneAssaultState extends State<_LaneAssault>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final Ticker ticker;
+  Duration? last;
+  final objects = <_LaneObject>[];
+  double distance = 0, x = 0, target = 0, shot = 0;
+  int count = 5;
+  bool running = false, won = false, lost = false, saving = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    reset();
+    ticker = createTicker(tick)..start();
+  }
+
+  void reset() {
+    objects.clear();
+    final random = math.Random(widget.level);
+    for (var i = 0; i < 18; i++) {
+      final pos = 8.0 + i * 5;
+      final side = i.isEven ? -1 : 1;
+      objects.add(_LaneObject(side, pos, i % 4 == 0 ? 1 : 0, i % 4 == 0 ? 2 : 2 + random.nextInt(5)));
+      objects.add(_LaneObject(-side, pos, 2, 12 + i * 4));
+      objects.add(_LaneObject(0, pos + 2, 3, 8 + i * 3 + widget.level));
+    }
+    distance = x = target = shot = 0;
+    count = 5;
+    running = won = lost = saving = false;
+    error = null;
+  }
+
+  void tick(Duration now) {
+    final prev = last;
+    last = now;
+    if (!running || prev == null) return;
+    final dt = ((now - prev).inMicroseconds / 1000000).clamp(0.0, .05).toDouble();
+    setState(() {
+      distance += dt * 2.5;
+      x += (target - x) * math.min(1.0, dt * 12);
+      shot += dt;
+      final fire = shot >= .18;
+      if (fire) shot = 0;
+      final lane = x < -.33 ? -1 : x > .33 ? 1 : 0;
+      if (fire) {
+        for (final o in objects) {
+          final gap = o.position - distance;
+          if (o.used || o.lane != lane || o.kind < 2 || gap <= 0 || gap > 14) continue;
+          o.value -= math.max(1, count ~/ 3);
+          if (o.value <= 0) {
+            o.used = true;
+            if (o.kind == 2) count = math.min(999, count + 8);
+          }
+          break;
+        }
+      }
+      for (final o in objects) {
+        if (o.used || o.position > distance) continue;
+        o.used = true;
+        if (o.lane != lane) continue;
+        if (o.kind == 0) count = math.min(999, count + o.value);
+        if (o.kind == 1) count = math.min(999, count * o.value);
+        if (o.kind >= 2) count = math.max(0, count - o.value);
+      }
+      if (count == 0 || distance >= 100) {
+        running = false;
+        lost = count == 0;
+        won = !lost;
+      }
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && mounted) setState(() => running = false);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    ticker.dispose();
+    super.dispose();
+  }
+
+  Future<void> finish() async {
+    setState(() { saving = true; error = null; });
+    try {
+      await widget.onWin();
+    } catch (_) {
+      if (mounted) setState(() { saving = false; error = 'No se pudo guardar'; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _navy,
+      appBar: AppBar(title: Text('Asalto de carriles · ${widget.level}'), actions: [
+        IconButton(onPressed: won || lost ? null : () => setState(() => running = !running), icon: Icon(running ? Icons.pause : Icons.play_arrow)),
+      ]),
+      body: SafeArea(child: LayoutBuilder(builder: (context, box) {
+        void steer(double dx) => target = (dx / box.maxWidth * 2 - 1).clamp(-1.0, 1.0).toDouble();
+        return Stack(fit: StackFit.expand, children: [
+          GestureDetector(behavior: HitTestBehavior.opaque,
+            onHorizontalDragUpdate: (d) => steer(d.localPosition.dx),
+            onTapDown: (d) => steer(d.localPosition.dx),
+            child: CustomPaint(painter: _LaneAssaultPainter(objects, distance, x, count, shot))),
+          Positioned(top: 12, left: 20, right: 20, child: Column(children: [
+            LinearProgressIndicator(value: (distance / 100).clamp(0.0, 1.0).toDouble()),
+            Text('${distance.clamp(0, 100).floor()}% · $count unidades', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ])),
+          if (!running) Center(child: Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(won ? '¡Victoria!' : lost ? 'Intenta nuevamente' : 'Asalto de carriles'),
+            if (!won && !lost) const Text('Desliza para sumar unidades y superar las hordas.'),
+            if (error != null) Text(error!),
+            FilledButton(onPressed: saving ? null : won ? finish : () => setState(() { if (lost) reset(); running = true; }), child: Text(won ? 'Continuar' : lost ? 'Reintentar' : 'Jugar')),
+          ])))),
+        ]);
+      })),
+    );
+  }
+}
+
+class _LaneAssaultPainter extends CustomPainter {
+  _LaneAssaultPainter(this.objects, this.distance, this.x, this.count, this.shot);
+  final List<_LaneObject> objects;
+  final double distance, x, shot;
+  final int count;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final p = Paint();
+    canvas.drawRect(Offset.zero & size, p..color = const Color(0xff245d82));
+    Offset project(double lane, double gap) {
+      final t = (1 - gap / 25).clamp(0.0, 1.0).toDouble();
+      return Offset(w / 2 + lane * w * (.08 + .23 * t), h * (.12 + .70 * t));
+    }
+    final road = Path()..moveTo(w * .36, h * .12)..lineTo(w * .64, h * .12)..lineTo(w, h)..lineTo(0, h)..close();
+    canvas.drawPath(road, p..color = const Color(0xff535b62));
+    for (final lane in [-.5, .5]) {
+      canvas.drawLine(project(lane, 25), project(lane, 0), p..color = Colors.white70..strokeWidth = 2);
+    }
+    void label(String value, Offset center, double font) {
+      final tp = TextPainter(text: TextSpan(text: value, style: TextStyle(color: Colors.white, fontSize: font, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Colors.black, blurRadius: 3)])), textDirection: TextDirection.ltr)..layout();
+      tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
+    }
+    for (final o in objects.reversed) {
+      final gap = o.position - distance;
+      if (o.used || gap < 0 || gap > 25) continue;
+      final pos = project(o.lane.toDouble(), gap);
+      final scale = (1 - gap / 25).clamp(.15, 1.0).toDouble();
+      final width = w * (.09 + .15 * scale);
+      if (o.kind == 3) {
+        for (var i = 0; i < math.min(o.value, 30); i++) {
+          canvas.drawCircle(pos + Offset((i % 5 - 2) * width / 5, -(i ~/ 5) * 10 * scale), 4 + 5 * scale, p..color = _red);
+        }
+      } else {
+        canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: pos, width: width, height: 12 + 35 * scale), const Radius.circular(5)), p..color = o.kind == 0 ? Colors.green : o.kind == 1 ? Colors.amber.shade800 : Colors.brown);
+      }
+      label(o.kind == 0 ? '+${o.value}' : o.kind == 1 ? '×${o.value}' : '${o.value}', pos, 10 + 13 * scale);
+    }
+    final player = project(x, 0);
+    for (var i = 0; i < math.min(count, 30); i++) {
+      final pos = player + Offset((i % 5 - 2) * 11.0, (i ~/ 5) * 9.0);
+      canvas.drawCircle(pos, 6, p..color = _blue);
+      canvas.drawLine(pos - const Offset(0, 7), pos - Offset(0, 24 + shot * 120), p..color = Colors.cyanAccent..strokeWidth = 2);
+    }
+    label('$count', player + const Offset(0, -24), 20);
+  }
+  @override
+  bool shouldRepaint(covariant _LaneAssaultPainter oldDelegate) => true;
 }
