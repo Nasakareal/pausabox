@@ -2825,7 +2825,7 @@ class _LaneAssaultState extends State<_LaneAssault>
   String? error;
   static const courseLength = 260.0;
   static const roadSpeed = 2.9;
-  static const hordeSpeed = .95;
+  static const hordeSpeed = 1.04;
 
   @override
   void initState() {
@@ -2959,7 +2959,7 @@ class _LaneAssaultState extends State<_LaneAssault>
           GestureDetector(behavior: HitTestBehavior.opaque,
             onPanDown: (d) => steer(d.localPosition.dx),
             onPanUpdate: (d) => steer(d.localPosition.dx),
-            child: CustomPaint(painter: _LaneAssaultPainter(objects, distance, x, count, clock, widget.banner))),
+            child: CustomPaint(painter: _LaneAssaultPainter(objects, distance, x, count, clock, widget.banner, initialEnemies))),
           Positioned(top: 12, left: 20, right: 20, child: Column(children: [
             LinearProgressIndicator(value: progress),
             Text('$count aliados · ${(progress * 100).floor()}% · ${horde.value} rivales', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -2977,8 +2977,10 @@ class _LaneAssaultState extends State<_LaneAssault>
 }
 
 class _LaneAssaultPainter extends CustomPainter {
-  _LaneAssaultPainter(this.objects, this.distance, this.x, this.count, this.clock, this.banner);
+  _LaneAssaultPainter(this.objects, this.distance, this.x, this.count, this.clock, this.banner, this.initialEnemies);
   final LegionBanner banner;
+  final int initialEnemies;
+  static const viewDepth = 110.0;
   final List<_LaneObject> objects;
   final double distance, x, clock;
   final int count;
@@ -2986,64 +2988,81 @@ class _LaneAssaultPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     final p = Paint();
-    canvas.drawRect(Offset.zero & size, p..color = const Color(0xff286d98));
+    double perspective(double gap) =>
+        (1 - gap / viewDepth).clamp(-.1, 1.34).toDouble();
+    double laneWidth(double gap) => w * (.085 + .225 * perspective(gap));
     Offset project(double lane, double gap) {
-      final t = (1 - gap / 55).clamp(0.0, 1.0).toDouble();
-      return Offset(w / 2 + lane * w * (.075 + .23 * t), h * (.08 + .70 * t * t));
+      final t = perspective(gap);
+      return Offset(w / 2 + lane * laneWidth(gap), h * (.04 + .74 * t));
     }
-    final road = Path()..moveTo(w * .38, h * .08)..lineTo(w * .62, h * .08)..lineTo(w, h)..lineTo(0, h)..close();
-    canvas.drawPath(road, p..color = const Color(0xff525961));
-    for (final side in [-1.55, 1.55]) {
-      canvas.drawLine(project(side, 55), project(side, 0), p..color = const Color(0xffdce5e9)..strokeWidth = 5);
+    Path strip(double left, double right, double far, double near) {
+      final a = project(left, far), b = project(right, far);
+      final c = project(right, near), d = project(left, near);
+      return Path()..moveTo(a.dx, a.dy)..lineTo(b.dx, b.dy)
+        ..lineTo(c.dx, c.dy)..lineTo(d.dx, d.dy)..close();
+    }
+    void surface(double left, double right, double far, double near, Color color) {
+      canvas.drawPath(strip(left, right, far, near), p..color = color);
+    }
+    const far = 118.0, near = -37.0;
+    canvas.drawRect(Offset.zero & size, p..shader = const LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [Color(0xff52634a), Color(0xff7c8e5a)],
+    ).createShader(Offset.zero & size));
+    p.shader = null;
+    surface(-1.84, 1.84, far, near, const Color(0xff8b9074));
+    surface(-1.65, 1.65, far, near, const Color(0xffa3a49a));
+    surface(-1.53, 1.53, far, near, const Color(0xff484c50));
+    surface(-.51, .51, far, near, const Color(0xff55595c));
+    for (final side in [-1.0, 1.0]) {
+      surface(side * 1.49, side * 1.53, far, near, const Color(0xffc7c9c3));
+      surface(side * 1.59, side * 1.65, far, near, const Color(0xff767a72));
+      for (var i = -10; i < 31; i++) {
+        final gap = i * 4.0 - distance % 4.0;
+        if (gap < near || gap > viewDepth) continue;
+        surface(side * 1.53, side * 1.59, gap + 3.86, gap,
+          i.isEven ? const Color(0xffd4d4cd) : const Color(0xffb7bab4));
+      }
     }
     for (final lane in [-.5, .5]) {
-      for (var i = 0; i < 21; i++) {
-        final gap = i * 2.7 - distance % 2.7;
-        if (gap < 0) continue;
-        canvas.drawLine(project(lane, gap), project(lane, gap + 1.3), p..color = Colors.white54..strokeWidth = 2);
+      for (var i = -12; i < 38; i++) {
+        final gap = i * 3.5 - distance % 3.5;
+        if (gap < near || gap > viewDepth) continue;
+        surface(lane - .014, lane + .014, gap + 1.65, gap, const Color(0xffd4d6d4));
       }
     }
     void label(String value, Offset center, double font) {
       final tp = TextPainter(text: TextSpan(text: value, style: TextStyle(color: Colors.white, fontSize: font, fontWeight: FontWeight.w900, shadows: const [Shadow(color: Colors.black, blurRadius: 4)])), textDirection: TextDirection.ltr)..layout();
       tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
     }
-    void character(Offset pos, double scale, bool enemy, int index) {
-      LegionUnitArt.draw(
-        canvas,
-        pos,
-        scale * (w / 365).clamp(.65, 1.4).toDouble(),
-        LegionMode.infantry,
-        enemy ? const Color(0xffe66b42) : Color(banner.color),
-        clock * 12 + index * 1.7,
-        ally: !enemy,
-        fighting: true,
-        commander: false,
-        roadView: true,
-        banner: banner,
-      );
-    }
-    final visible = objects.where((o) => !o.used && o.position >= distance && o.position - distance <= 55).toList()
+    final visible = objects.where((o) => !o.used && o.position >= distance && o.position - distance <= viewDepth).toList()
       ..sort((a, b) => b.position.compareTo(a.position));
     for (final o in visible) {
       final gap = o.position - distance;
       final pos = project(o.lane.toDouble(), gap);
-      final scale = (1 - gap / 55).clamp(.15, 1.0).toDouble();
+      final scale = perspective(gap).clamp(.10, 1.0).toDouble();
       final width = w * (.07 + .16 * scale);
       if (o.kind == 3) {
-        final shown = math.min(o.value, 140);
-        final columns = math.min(9, shown);
-        final rows = (shown / columns).ceil();
-        for (var row = rows - 1; row >= 0; row--) {
-          final rowGap = gap + row * .78;
-          if (rowGap > 55) continue;
-          final rowScale = (1 - rowGap / 55).clamp(0.0, 1.0).toDouble();
-          final n = math.min(columns, shown - row * columns);
-          for (var col = 0; col < n; col++) {
-            final laneOffset = (col - (n - 1) / 2) * .90 / columns;
-            character(project(laneOffset, rowGap),
-                .23 + .72 * rowScale, true, row * columns + col);
-          }
+        const columns = 14;
+        final totalRows = (initialEnemies / columns).ceil();
+        final rowStep = math.min(1.55, 50.0 / math.max(1, totalRows - 1));
+        final firstAlive = initialEnemies - o.value;
+        final firstRow = firstAlive ~/ columns;
+        final units = <({Offset position, double scale, int index})>[];
+        for (var id = initialEnemies - 1; id >= firstAlive; id--) {
+          final row = id ~/ columns;
+          final col = id % columns;
+          final formationGap = gap + (row - firstRow) * rowStep;
+          final n = math.min(columns, initialEnemies - row * columns);
+          final laneOffset = (col - (n - 1) / 2) * .94 / columns;
+          final pitch = laneWidth(formationGap) * .94 / columns;
+          final spriteScale = (pitch / 18.5).clamp(.08, .85).toDouble();
+          units.add((position: project(laneOffset, formationGap),
+            scale: spriteScale, index: id));
         }
+        LegionUnitArt.drawInfantryBatch(canvas, units, clock,
+            ally: false, banner: banner);
         label('${o.value} · ${o.reward} PV', pos + Offset(0, 9 + 10 * scale), 12 + 8 * scale);
       } else {
         final rect = Rect.fromCenter(center: pos - Offset(0, 14 * scale), width: width, height: 12 + 35 * scale);
@@ -3058,19 +3077,20 @@ class _LaneAssaultPainter extends CustomPainter {
       }
     }
     final player = project(x, 0);
-    final shown = math.min(count, 56);
-    final columns = math.max(1, math.min(7, shown));
-    final rows = (shown / columns).ceil();
+    final columns = math.max(1, math.min(count, math.min(12, math.max(7, math.sqrt(count * 1.4).ceil()))));
+    final rows = (count / columns).ceil();
+    final columnPitch = math.min(w * .043, w * .26 / columns);
+    final rowPitch = math.min(w * .024, h * .16 / math.max(1, rows - 1));
+    final allyScale = (columnPitch / 18.5).clamp(.12, .9).toDouble();
+    final allies = <({Offset position, double scale, int index})>[];
     for (var row = 0; row < rows; row++) {
-      final n = math.min(columns, shown - row * columns);
+      final n = math.min(columns, count - row * columns);
       for (var col = 0; col < n; col++) {
-        final pos = player + Offset(
-          (col - (n - 1) / 2) * w * .033,
-          row * w * .019,
-        );
-        character(pos, .88, false, row * columns + col);
+        final pos = player + Offset((col - (n - 1) / 2) * columnPitch, row * rowPitch);
+        allies.add((position: pos, scale: allyScale, index: row * columns + col));
       }
     }
+    LegionUnitArt.drawInfantryBatch(canvas, allies, clock, ally: true, banner: banner);
     for (var i = 0; i < math.min(count, 14); i++) {
       final phase = (clock * 2.4 + i * .137) % 1;
       final origin = player + Offset((i % 7 - 3) * 9.0, -22);

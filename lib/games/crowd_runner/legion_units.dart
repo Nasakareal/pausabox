@@ -100,6 +100,40 @@ class LegionUnitArt {
   static int atlasRow(LegionMode mode, bool ally, LegionBanner banner) =>
       mode.index * teamCount + (ally ? banner.index : teamCount - 1);
 
+  static void drawInfantryBatch(
+    Canvas canvas,
+    List<({Offset position, double scale, int index})> units,
+    double clock, {
+    required bool ally,
+    required LegionBanner banner,
+  }) {
+    final atlas = _atlas;
+    if (atlas == null || units.isEmpty) return;
+    final row = atlasRow(LegionMode.infantry, ally, banner);
+    final transforms = <ui.RSTransform>[];
+    final sources = <Rect>[];
+    for (final unit in units) {
+      final phase = clock * 12 + unit.index * 1.7;
+      final frame = ((phase / (math.pi / 2)).floor()) % frameCount;
+      transforms.add(ui.RSTransform.fromComponents(
+        rotation: 0,
+        scale: unit.scale * 48 / cellSize,
+        anchorX: cellSize / 2,
+        anchorY: 146,
+        translateX: unit.position.dx,
+        translateY: unit.position.dy,
+      ));
+      sources.add(Rect.fromLTWH(
+        (frame * cellSize).toDouble(),
+        (row * cellSize).toDouble(),
+        cellSize.toDouble(),
+        cellSize.toDouble(),
+      ));
+    }
+    canvas.drawAtlas(atlas, transforms, sources, null, null, null,
+        Paint()..filterQuality = FilterQuality.low);
+  }
+
   static void draw(
     Canvas c,
     Offset position,
