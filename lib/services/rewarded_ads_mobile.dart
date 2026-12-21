@@ -26,6 +26,26 @@ class RewardedAds {
   bool _busy = false;
   bool _legionShowing = false;
   DateTime? _lastRewardEarnedAt;
+  static const minInterstitialGap = Duration(minutes: 12);
+  static const _minSessionAge = Duration(minutes: 5);
+  static const _firstCompletionsWithoutAds = 3;
+  final DateTime _sessionStartedAt = DateTime.now();
+  DateTime? _lastInterstitialAt;
+  int _organicCompletions = 0;
+
+  bool get canShowOrganicInterstitial {
+    final now = DateTime.now();
+    return !isPremium &&
+        now.difference(_sessionStartedAt) >= _minSessionAge &&
+        _organicCompletions >= _firstCompletionsWithoutAds &&
+        (_lastInterstitialAt == null ||
+            now.difference(_lastInterstitialAt!) >= minInterstitialGap) &&
+        (_lastRewardEarnedAt == null ||
+            now.difference(_lastRewardEarnedAt!) >= minInterstitialGap);
+  }
+
+  void recordOrganicCompletion() => _organicCompletions++;
+
 
   bool get isPremium => AdFreeAccess.active;
 
@@ -174,7 +194,7 @@ class RewardedAds {
 
   /// Muestra solo un anuncio ya precargado; nunca hace esperar por una carga.
   Future<bool> showLegionInterstitialIfReady() async {
-    if (isPremium) return false;
+    if (!canShowOrganicInterstitial) return false;
     if (!isLegionInterstitialSupported || _legionShowing) return false;
     final ad = _legionInterstitial;
     if (ad == null || !IosAdConsent.allowed || _interstitialGeneration != IosAdConsent.generation) {
@@ -201,7 +221,9 @@ class RewardedAds {
 
     try {
       await ad.show();
-      return await done.future;
+      final shown = await done.future;
+      if (shown) _lastInterstitialAt = DateTime.now();
+      return shown;
     } catch (error) {
       debugPrint('ADMOB LEGION SHOW ERROR: $error');
       unawaited(ad.dispose());
@@ -216,21 +238,22 @@ class RewardedAds {
   /// victorias. Un video recompensado reciente sustituye al intersticial.
   Future<bool> showInterstitialAfterCompletion(
     String game, {
-    int interval = 2,
+    int interval = 4,
   }) async {
     final safeGame = game.toLowerCase().replaceAll(RegExp('[^a-z0-9_]+'), '_');
     unawaited(ProductAnalytics.instance.track('game_complete', game: safeGame));
     if (isPremium || interval < 1) return false;
+    recordOrganicCompletion();
     final prefs = await SharedPreferences.getInstance();
     final key = 'pausabox_interstitial_completions_v1_$safeGame';
     final count = (prefs.getInt(key) ?? 0) + 1;
     await prefs.setInt(key, count);
     final rewardedAt = _lastRewardEarnedAt;
     if (rewardedAt != null &&
-        DateTime.now().difference(rewardedAt) < const Duration(minutes: 3)) {
+        DateTime.now().difference(rewardedAt) < minInterstitialGap) {
       return false;
     }
-    if (count % interval != 0) return false;
+    if (count % (interval < 4 ? 4 : interval) != 0) return false;
     final shown = await showLegionInterstitialIfReady();
     unawaited(
       ProductAnalytics.instance.track(

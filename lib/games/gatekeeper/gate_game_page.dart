@@ -407,8 +407,9 @@ class _GateGamePageState extends State<GateGamePage> {
     unawaited(
       ProductAnalytics.instance.track('game_complete', game: 'porteria'),
     );
+    RewardedAds.instance.recordOrganicCompletion();
     var updatedState = state;
-    if (state.canShowInterstitial(DateTime.now())) {
+    if (state.canShowInterstitial(DateTime.now()) && RewardedAds.instance.canShowOrganicInterstitial) {
       final shown = await GateInterstitial.instance.showIfReady();
       unawaited(
         ProductAnalytics.instance.track(
@@ -470,7 +471,11 @@ class _GateGamePageState extends State<GateGamePage> {
     return Scaffold(
       backgroundColor: const Color(0xFF0B1426),
       body: SafeArea(
-        child: Center(
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.25),
+          ),
+          child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
             child: progress == null
@@ -584,6 +589,7 @@ class _GateGamePageState extends State<GateGamePage> {
                       ],
                     ),
                   ),
+          ),
           ),
         ),
       ),

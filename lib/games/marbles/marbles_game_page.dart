@@ -255,6 +255,7 @@ class _MarblesGamePageState extends State<MarblesGamePage>
             values: {'level': _game.level, 'result': 'win'},
           ),
         );
+        RewardedAds.instance.recordOrganicCompletion();
         final showInterstitial = _adStreak.recordWin(
           rewardedUsed: _rewardedUsedThisLevel,
         );
@@ -472,6 +473,7 @@ class _MarblesGamePageState extends State<MarblesGamePage>
     final visible = state == AppLifecycleState.resumed;
     if (_appVisible == visible) return;
     _appVisible = visible;
+    _music.onAppLifecycleChanged(state);
     _lastTick = null;
     _syncMusic();
   }

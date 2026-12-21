@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/game_audio_context.dart';
 
@@ -24,8 +25,14 @@ class MarblesMusic {
   bool _enabled = true;
   bool _playing = false;
   bool _disposed = false;
+  bool _appVisible = true;
   int? _backgroundIndex;
   String? _loadedFile;
+
+  void onAppLifecycleChanged(AppLifecycleState state) {
+    _appVisible = state == AppLifecycleState.resumed;
+    _enqueue(_apply);
+  }
 
   bool get enabled => _enabled;
   Future<void> get ready => _ready;
@@ -84,7 +91,7 @@ class MarblesMusic {
 
   Future<void> _apply() async {
     if (_disposed) return;
-    if (!_enabled || !_playing || _backgroundIndex == null) {
+    if (!_enabled || !_playing || !_appVisible || _backgroundIndex == null) {
       if (_loadedFile != null && _player.state == PlayerState.playing) {
         await _player.pause();
       }

@@ -80,7 +80,7 @@ class GateAdState {
 
   bool canShowInterstitial(DateTime now) =>
       day >= 3 &&
-      day % 3 == 0 &&
+      day % 5 == 0 &&
       day != lastInterstitialDay &&
       now.millisecondsSinceEpoch - lastInterstitialAt >= 10 * 60 * 1000;
 

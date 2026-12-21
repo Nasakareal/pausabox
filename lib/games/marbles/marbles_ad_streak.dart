@@ -1,7 +1,7 @@
 bool shouldShowMarblesInterstitial(
   int consecutiveWins, {
   bool rewardedUsed = false,
-}) => consecutiveWins > 0 && !rewardedUsed;
+}) => consecutiveWins > 0 && consecutiveWins % 4 == 0 && !rewardedUsed;
 
 class MarblesAdStreak {
   int _wins = 0;

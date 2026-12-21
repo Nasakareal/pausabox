@@ -52,6 +52,7 @@ class _PausaBoxAppState extends State<PausaBoxApp> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    unawaited(MusicService.instance.onAppLifecycleChanged(state));
     if (state == AppLifecycleState.resumed ||
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {

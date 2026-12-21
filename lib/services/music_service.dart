@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'game_audio_context.dart';
@@ -8,7 +9,7 @@ import 'game_audio_context.dart';
 class MusicService {
   MusicService._() {
     _completion = _player.onPlayerComplete.listen((_) {
-      if (enabled.value) {
+      if (enabled.value && _appVisible) {
         _next();
       }
     });
@@ -22,6 +23,16 @@ class MusicService {
   int _index = 0;
   bool _ready = false;
   Future<void>? _restoration;
+  bool _appVisible = true;
+
+  Future<void> onAppLifecycleChanged(AppLifecycleState state) async {
+    _appVisible = state == AppLifecycleState.resumed;
+    if (!_appVisible) {
+      await _player.pause();
+    } else if (enabled.value && _ready && _tracks.isNotEmpty) {
+      await _player.resume();
+    }
+  }
 
   Future<bool> _loadTracks() async {
     if (_ready) return _tracks.isNotEmpty;
@@ -46,10 +57,12 @@ class MusicService {
       if (prefs.getBool('pb_music_enabled') != true) return;
       if (!await _loadTracks()) return;
       enabled.value = true;
-      await _player.play(
-        AssetSource(_tracks[_index]),
-        ctx: GameAudioContext.music,
-      );
+      if (_appVisible) {
+        await _player.play(
+          AssetSource(_tracks[_index]),
+          ctx: GameAudioContext.music,
+        );
+      }
     } catch (_) {
       enabled.value = false;
     }
@@ -69,10 +82,12 @@ class MusicService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('pb_music_enabled', true);
     try {
-      await _player.play(
-        AssetSource(_tracks[_index]),
-        ctx: GameAudioContext.music,
-      );
+      if (_appVisible) {
+        await _player.play(
+          AssetSource(_tracks[_index]),
+          ctx: GameAudioContext.music,
+        );
+      }
     } catch (_) {
       enabled.value = false;
       return false;
@@ -81,7 +96,7 @@ class MusicService {
   }
 
   Future<void> _next() async {
-    if (!enabled.value || _tracks.isEmpty) return;
+    if (!enabled.value || !_appVisible || _tracks.isEmpty) return;
     _index = (_index + 1) % _tracks.length;
     try {
       await _player.play(
