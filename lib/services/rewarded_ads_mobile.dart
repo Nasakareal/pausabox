@@ -46,6 +46,10 @@ class RewardedAds {
 
   void recordOrganicCompletion() => _organicCompletions++;
 
+  void recordExternalInterstitialShown() {
+    _lastInterstitialAt = DateTime.now();
+  }
+
 
   bool get isPremium => AdFreeAccess.active;
 

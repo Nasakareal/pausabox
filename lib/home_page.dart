@@ -26,6 +26,7 @@ import 'games/water_sort/bottle_puzzle.dart';
 import 'services/music_service.dart';
 import 'services/product_analytics.dart';
 import 'pausa_theme.dart';
+import 'room/room_page.dart';
 import 'room/room_state.dart';
 import 'room/room_store.dart';
 import 'room/streak_banner.dart';
@@ -983,6 +984,22 @@ class _HomePageState extends State<HomePage> {
                           ],
                         ),
                       ),
+                      IconButton.filledTonal(
+                        tooltip: 'Mi habitación',
+                        onPressed: () async {
+                          await Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => const RoomPage()),
+                          );
+                          if (mounted) await _load();
+                        },
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFF4B5570),
+                          minimumSize: const Size(46, 46),
+                        ),
+                        icon: const Icon(Icons.cottage_outlined),
+                      ),
+                      const SizedBox(width: 5),
                       ValueListenableBuilder<bool>(
                         valueListenable: MusicService.instance.enabled,
                         builder: (_, playing, __) => IconButton.filledTonal(

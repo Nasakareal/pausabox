@@ -418,6 +418,7 @@ class _GateGamePageState extends State<GateGamePage> {
         ),
       );
       if (shown) {
+        RewardedAds.instance.recordExternalInterstitialShown();
         updatedState = state.markInterstitial(DateTime.now());
         await updatedState.save();
       }

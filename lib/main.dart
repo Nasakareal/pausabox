@@ -4,7 +4,7 @@ import 'services/music_service.dart';
 import 'services/rewarded_ads.dart';
 import 'services/inactivity_reminder_service.dart';
 import 'services/premium_service.dart';
-import 'room/room_page.dart';
+import 'home_page.dart';
 import 'pausa_theme.dart';
 import 'services/product_analytics.dart';
 import 'services/ios_release_config.dart';
@@ -102,7 +102,7 @@ class _PausaBoxAppState extends State<PausaBoxApp> with WidgetsBindingObserver {
           ),
         ),
       ),
-      home: const RoomPage(),
+      home: const HomePage(),
     );
   }
 }
