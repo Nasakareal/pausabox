@@ -2821,8 +2821,8 @@ class _LaneAssaultState extends State<_LaneAssault>
   bool running = false, won = false, lost = false, saving = false;
   String? error;
   static const courseLength = 260.0;
-  static const roadSpeed = 3.2;
-  static const hordeSpeed = .8;
+  static const roadSpeed = 2.9;
+  static const hordeSpeed = .95;
 
   @override
   void initState() {
