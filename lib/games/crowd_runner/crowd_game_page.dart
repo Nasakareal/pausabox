@@ -2815,7 +2815,7 @@ class _LaneAssaultState extends State<_LaneAssault>
   Duration? last;
   final objects = <_LaneObject>[];
   double distance = 0, x = 0, target = 0, shot = 0, clock = 0;
-  int count = 5;
+  int count = 12;
   bool running = false, won = false, lost = false, saving = false;
   String? error;
   static const courseLength = 120.0;
@@ -2831,20 +2831,20 @@ class _LaneAssaultState extends State<_LaneAssault>
   void reset() {
     objects.clear();
     final random = math.Random(widget.level);
-    for (var i = 0; i < 15; i++) {
-      final pos = 7.0 + i * 7.2;
-      final side = random.nextBool() ? -1 : 1;
-      objects.add(_LaneObject(side, pos, 0, 3 + i * 2));
-      objects.add(_LaneObject(-side, pos, i % 3 == 1 ? 2 : 1,
-        i % 3 == 1 ? 12 + i * 7 : 2,
+    for (var i = 0; i < 12; i++) {
+      final pos = 3.0 + i * 7.5;
+      final side = i.isEven ? -1 : 1;
+      objects.add(_LaneObject(side, pos, 0, 8 + i * 3));
+      objects.add(_LaneObject(-side, pos, i > 3 && i % 3 == 1 ? 2 : 1,
+        i > 3 && i % 3 == 1 ? 18 + i * 5 : 2,
         reward: 2, multiply: true));
     }
-    for (var i = 0; i < 100; i++) {
-      objects.add(_LaneObject(0, 16.0 + i * .95, 3, 3 + i ~/ 12 + widget.level ~/ 8));
+    for (var i = 0; i < 16; i++) {
+      objects.add(_LaneObject(0, 101.0 + i * .48, 3, 12 + random.nextInt(5) + math.min(12, widget.level ~/ 8)));
     }
     objects.sort((a, b) => a.position.compareTo(b.position));
     distance = x = target = shot = clock = 0;
-    count = 5;
+    count = 12;
     running = won = lost = saving = false;
     error = null;
   }
@@ -2855,9 +2855,9 @@ class _LaneAssaultState extends State<_LaneAssault>
     if (!running || prev == null) return;
     final dt = ((now - prev).inMicroseconds / 1000000).clamp(0.0, .05).toDouble();
     setState(() {
-      distance += dt * 1.65;
+      distance += dt * 2.2;
       clock += dt;
-      x += (target - x) * (1 - math.exp(-dt * 8));
+      x += (target - x) * (1 - math.exp(-dt * 35));
       shot += dt;
       final fire = shot >= .12;
       if (fire) shot = 0;
@@ -2867,9 +2867,9 @@ class _LaneAssaultState extends State<_LaneAssault>
           final gap = o.position - distance;
           if (o.used || o.kind < 2 || gap <= 0 || gap > 13) continue;
           if (o.kind == 2 && o.lane != lane) continue;
-          if (o.kind == 3 && (x - o.lane).abs() > .85) continue;
+          
           if (o.value <= 0) continue;
-          o.value = math.max(0, o.value - math.max(1, count ~/ 5));
+          o.value = math.max(0, o.value - math.max(1, count ~/ 3));
           if (o.value == 0 && o.kind == 3) o.used = true;
           break;
         }
@@ -2930,9 +2930,8 @@ class _LaneAssaultState extends State<_LaneAssault>
         void steer(double dx) => target = ((dx / box.maxWidth - .5) / .31).clamp(-1.0, 1.0).toDouble();
         return Stack(fit: StackFit.expand, children: [
           GestureDetector(behavior: HitTestBehavior.opaque,
-            onHorizontalDragStart: (d) => steer(d.localPosition.dx),
-            onHorizontalDragUpdate: (d) => steer(d.localPosition.dx),
-            onTapDown: (d) => steer(d.localPosition.dx),
+            onPanDown: (d) => steer(d.localPosition.dx),
+            onPanUpdate: (d) => steer(d.localPosition.dx),
             child: CustomPaint(painter: _LaneAssaultPainter(objects, distance, x, count, clock))),
           Positioned(top: 12, left: 20, right: 20, child: Column(children: [
             LinearProgressIndicator(value: (distance / courseLength).clamp(0.0, 1.0).toDouble()),
