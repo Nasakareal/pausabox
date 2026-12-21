@@ -15,6 +15,12 @@ class RewardedAds {
 
   bool get isLegionInterstitialReady => false;
 
+  bool get canShowOrganicInterstitial => false;
+
+  void recordOrganicCompletion() {}
+
+  void recordExternalInterstitialShown() {}
+
   Future<void> preload() async {}
 
   Future<void> preloadLegionInterstitial() async {}
@@ -25,6 +31,6 @@ class RewardedAds {
 
   Future<bool> showInterstitialAfterCompletion(
     String game, {
-    int interval = 2,
+    int interval = 4,
   }) async => false;
 }
