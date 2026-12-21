@@ -632,7 +632,7 @@ class _CrowdGamePageState extends State<CrowdGamePage>
   Widget build(BuildContext context) {
     final stage = _stage;
     if (stage != null && stage.level % 4 == 0) {
-      return _LaneAssault(key: ValueKey(stage.level), level: stage.level,
+      return _LaneAssault(key: ValueKey(stage.level), level: stage.level, banner: _banner,
         onWin: () async {
           await CrowdProgress.finish(stage.level, stars: 3);
           final frontier = await CrowdProgress.level();
@@ -2793,8 +2793,9 @@ class _RoadPainter extends CustomPainter {
 }
 
 class _LaneAssault extends StatefulWidget {
-  const _LaneAssault({super.key, required this.level, required this.onWin});
+  const _LaneAssault({super.key, required this.level, required this.banner, required this.onWin});
   final int level;
+  final LegionBanner banner;
   final Future<void> Function() onWin;
   @override
   State<_LaneAssault> createState() => _LaneAssaultState();
@@ -2817,6 +2818,8 @@ class _LaneAssaultState extends State<_LaneAssault>
   double distance = 0, x = 0, target = 0, shot = 0, clock = 0, hordeShot = 0;
   int count = 8;
   late _LaneObject horde;
+  late int initialEnemies;
+  double get progress => (1 - horde.value / initialEnemies).clamp(0.0, 1.0).toDouble();
   bool clash = false;
   bool running = false, won = false, lost = false, saving = false;
   String? error;
@@ -2843,7 +2846,8 @@ class _LaneAssaultState extends State<_LaneAssault>
       objects.add(_LaneObject(-side, pos, i == 3 || i == 11 ? 1 : 2,
         i == 3 || i == 11 ? 2 : 20 + i * 5 + tier * 3, reward: 12 + i));
     }
-    horde = _LaneObject(0, 54, 3, 420 + tier * 35, reward: 4);
+    initialEnemies = 420 + tier * 35;
+    horde = _LaneObject(0, 54, 3, initialEnemies, reward: 4);
     objects.add(horde);
     distance = x = target = shot = clock = hordeShot = 0;
     count = 8;
@@ -2912,7 +2916,7 @@ class _LaneAssaultState extends State<_LaneAssault>
           }
         }
       }
-      if (count <= 0 || (distance >= courseLength && horde.value == 0)) {
+      if (count <= 0 || horde.value == 0) {
         running = false;
         lost = count <= 0;
         won = !lost;
@@ -2933,6 +2937,7 @@ class _LaneAssaultState extends State<_LaneAssault>
   }
 
   Future<void> finish() async {
+    if (!won || saving) return;
     setState(() { saving = true; error = null; });
     try {
       await widget.onWin();
@@ -2954,10 +2959,10 @@ class _LaneAssaultState extends State<_LaneAssault>
           GestureDetector(behavior: HitTestBehavior.opaque,
             onPanDown: (d) => steer(d.localPosition.dx),
             onPanUpdate: (d) => steer(d.localPosition.dx),
-            child: CustomPaint(painter: _LaneAssaultPainter(objects, distance, x, count, clock))),
+            child: CustomPaint(painter: _LaneAssaultPainter(objects, distance, x, count, clock, widget.banner))),
           Positioned(top: 12, left: 20, right: 20, child: Column(children: [
-            LinearProgressIndicator(value: (distance / courseLength).clamp(0.0, 1.0).toDouble()),
-            Text('$count aliados · ${(distance / courseLength * 100).floor()}% · ${objects.where((o) => o.kind == 3 && !o.used).fold<int>(0, (sum, o) => sum + o.value)} rivales', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            LinearProgressIndicator(value: progress),
+            Text('$count aliados · ${(progress * 100).floor()}% · ${horde.value} rivales', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ])),
           if (!running) Center(child: Card(child: Padding(padding: const EdgeInsets.all(20), child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(won ? '¡Victoria!' : lost ? 'Intenta nuevamente' : 'Asalto de carriles'),
@@ -2972,7 +2977,8 @@ class _LaneAssaultState extends State<_LaneAssault>
 }
 
 class _LaneAssaultPainter extends CustomPainter {
-  _LaneAssaultPainter(this.objects, this.distance, this.x, this.count, this.clock);
+  _LaneAssaultPainter(this.objects, this.distance, this.x, this.count, this.clock, this.banner);
+  final LegionBanner banner;
   final List<_LaneObject> objects;
   final double distance, x, clock;
   final int count;
@@ -3002,22 +3008,19 @@ class _LaneAssaultPainter extends CustomPainter {
       tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
     }
     void character(Offset pos, double scale, bool enemy, int index) {
-      canvas.save();
-      canvas.translate(pos.dx, pos.dy);
-      canvas.scale(scale);
-      final stride = math.sin(clock * 11 + index * 1.7) * 3;
-      final body = enemy ? const Color(0xffe66b42) : const Color(0xff3978e5);
-      canvas.drawOval(const Rect.fromLTWH(-8, -3, 16, 7), p..color = const Color(0x55000000));
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(-6, -8 + stride, 5, 10), const Radius.circular(2)), p..color = const Color(0xff263344));
-      canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(1, -8 - stride, 5, 10), const Radius.circular(2)), p);
-      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-8, -20, 16, 14), const Radius.circular(5)), p..color = body);
-      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-10, -19, 4, 11), const Radius.circular(2)), p..color = body);
-      canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(6, -19, 4, 11), const Radius.circular(2)), p);
-      canvas.drawCircle(const Offset(0, -24), 7, p..color = const Color(0xff202e43));
-      canvas.drawCircle(const Offset(-1, -25), 6, p..color = body);
-      canvas.drawOval(const Rect.fromLTWH(-4, -29, 5, 3), p..color = Colors.white38);
-      if (!enemy) canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(7, -26, 4, 14), const Radius.circular(1)), p..color = const Color(0xff263344));
-      canvas.restore();
+      LegionUnitArt.draw(
+        canvas,
+        pos,
+        scale * (w / 365).clamp(.65, 1.4).toDouble(),
+        LegionMode.infantry,
+        enemy ? const Color(0xffe66b42) : Color(banner.color),
+        clock * 12 + index * 1.7,
+        ally: !enemy,
+        fighting: true,
+        commander: false,
+        roadView: true,
+        banner: banner,
+      );
     }
     final visible = objects.where((o) => !o.used && o.position >= distance && o.position - distance <= 55).toList()
       ..sort((a, b) => b.position.compareTo(a.position));
@@ -3028,13 +3031,20 @@ class _LaneAssaultPainter extends CustomPainter {
       final width = w * (.07 + .16 * scale);
       if (o.kind == 3) {
         final shown = math.min(o.value, 140);
-        final columns = math.min(12, shown);
-        final spacing = 4 + 8 * scale;
-        for (var i = shown - 1; i >= 0; i--) {
-          character(pos + Offset((i % columns - (columns - 1) / 2) * spacing,
-            -(i ~/ columns) * spacing * .65), .25 + .55 * scale, true, i);
+        final columns = math.min(9, shown);
+        final rows = (shown / columns).ceil();
+        for (var row = rows - 1; row >= 0; row--) {
+          final rowGap = gap + row * .78;
+          if (rowGap > 55) continue;
+          final rowScale = (1 - rowGap / 55).clamp(0.0, 1.0).toDouble();
+          final n = math.min(columns, shown - row * columns);
+          for (var col = 0; col < n; col++) {
+            final laneOffset = (col - (n - 1) / 2) * .90 / columns;
+            character(project(laneOffset, rowGap),
+                .23 + .72 * rowScale, true, row * columns + col);
+          }
         }
-        label('${o.value}${o.reward > 1 ? ' · ${o.reward} PV' : ''}', pos - Offset(0, 24 + 53 * scale), 12 + 8 * scale);
+        label('${o.value} · ${o.reward} PV', pos + Offset(0, 9 + 10 * scale), 12 + 8 * scale);
       } else {
         final rect = Rect.fromCenter(center: pos - Offset(0, 14 * scale), width: width, height: 12 + 35 * scale);
         final color = o.kind == 2 && o.value > 0 ? const Color(0xff875c42) : o.kind == 1 ? const Color(0xff2188c9) : const Color(0xff29bd45);
@@ -3049,10 +3059,17 @@ class _LaneAssaultPainter extends CustomPainter {
     }
     final player = project(x, 0);
     final shown = math.min(count, 56);
-    final columns = math.max(1, math.min(10, shown));
-    for (var i = 0; i < shown; i++) {
-      final pos = player + Offset((i % columns - (columns - 1) / 2) * 12, (i ~/ columns) * 6.0);
-      character(pos, .85, false, i);
+    final columns = math.max(1, math.min(7, shown));
+    final rows = (shown / columns).ceil();
+    for (var row = 0; row < rows; row++) {
+      final n = math.min(columns, shown - row * columns);
+      for (var col = 0; col < n; col++) {
+        final pos = player + Offset(
+          (col - (n - 1) / 2) * w * .033,
+          row * w * .019,
+        );
+        character(pos, .88, false, row * columns + col);
+      }
     }
     for (var i = 0; i < math.min(count, 14); i++) {
       final phase = (clock * 2.4 + i * .137) % 1;
