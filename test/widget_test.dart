@@ -6,18 +6,20 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pausabox/main.dart';
 
 void main() {
-  testWidgets('Habitación inicial, biblioteca y selector de dificultad', (
+  testWidgets('Catalogo inicial, habitacion y selector de dificultad', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const PausaBoxApp());
     await tester.pumpAndSettle();
     expect(find.text('PausaBox'), findsOneWidget);
+    expect(find.text('Tus juegos'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mi habitación'));
+    await tester.pumpAndSettle();
     expect(find.text('Mi refugio · 16 casillas'), findsOneWidget);
     expect(find.text('120'), findsOneWidget);
     await tester.tap(find.text('Jugar'));
     await tester.pumpAndSettle();
-    expect(find.text('Tus juegos'), findsOneWidget);
     await tester.ensureVisible(find.text('Gatos en su lugar'));
     await tester.tap(find.text('Gatos en su lugar'));
     await tester.pumpAndSettle();
@@ -31,6 +33,8 @@ void main() {
   ) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const PausaBoxApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mi habitación'));
     await tester.pumpAndSettle();
     final scene = find.byWidgetPredicate(
       (widget) => widget is CustomPaint && widget.painter is RoomScene,
@@ -48,6 +52,8 @@ void main() {
   testWidgets('Comprar, guardar y recuperar un mueble', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const PausaBoxApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Mi habitación'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tienda'));
     await tester.pumpAndSettle();
