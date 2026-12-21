@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import '../../services/daily_play.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -49,6 +50,42 @@ class _MarblesGamePageState extends State<MarblesGamePage>
   Duration? _lastTick;
   final ValueNotifier<int> _paintFrame = ValueNotifier<int>(0);
   double _hudElapsed = 0;
+  static const _snapshotKey = 'pausabox_canicas_active_game_v1';
+  SharedPreferences? _snapshotPrefs;
+  Future<void> _snapshotWrites = Future<void>.value();
+  double _snapshotElapsed = 0;
+
+  CanicasEngine _restoreGame(int level, SharedPreferences prefs) {
+    try {
+      final raw = prefs.getString(_snapshotKey);
+      if (raw != null) {
+        final data = jsonDecode(raw) as Map<String, dynamic>;
+        if (data['level'] == level) return CanicasEngine.fromSnapshot(data);
+      }
+    } catch (error) {
+      debugPrint('CANICAS restore: $error');
+    }
+    return CanicasEngine(level: level);
+  }
+
+  void _saveSnapshot() {
+    final prefs = _snapshotPrefs;
+    if (_loading || prefs == null || _artProblem != null) return;
+    final active = _game.status == MarbleStatus.playing || _game.status == MarbleStatus.paused;
+    final raw = active ? jsonEncode(_game.snapshot()) : null;
+    _snapshotWrites = _snapshotWrites.then((_) async {
+      try {
+        if (raw == null) {
+          await prefs.remove(_snapshotKey);
+        } else {
+          await prefs.setString(_snapshotKey, raw);
+        }
+      } catch (error) {
+        debugPrint('CANICAS save: $error');
+      }
+    });
+  }
+
   bool _loading = true;
   bool _saved = false;
   int _bestScore = 0;
@@ -94,7 +131,8 @@ class _MarblesGamePageState extends State<MarblesGamePage>
         _art = art;
         _artProblem = art.errors.isEmpty ? null : art.errors.join('\n');
         _bestScore = result[1] as int;
-        _game = CanicasEngine(level: result[0] as int);
+        _snapshotPrefs = result[4] as SharedPreferences;
+        _game = _restoreGame(result[0] as int, _snapshotPrefs!);
         _rewardGate.restore(
           _game.level,
           (result[4] as SharedPreferences).getInt(
@@ -232,13 +270,18 @@ class _MarblesGamePageState extends State<MarblesGamePage>
   }
 
   void _onTick(Duration elapsed) {
-    if (_loading || _adBusy || _art == null || _artProblem != null) return;
+    if (_loading || !_appVisible || _adBusy || _art == null || _artProblem != null) return;
     final previous = _lastTick;
     _lastTick = elapsed;
     if (previous == null || _game.status != MarbleStatus.playing) return;
     final delta = (elapsed - previous).inMicroseconds / 1000000.0;
     final earlierStatus = _game.status;
     _game.update(delta);
+    _snapshotElapsed += delta;
+    if (_snapshotElapsed >= 1 || earlierStatus != _game.status) {
+      _snapshotElapsed = 0;
+      _saveSnapshot();
+    }
     _playEvents();
     _syncMusic();
     _paintFrame.value++;
@@ -358,19 +401,24 @@ class _MarblesGamePageState extends State<MarblesGamePage>
     if (_loading) return;
     var fired = false;
     setState(() => fired = _game.fire(target));
-    if (fired) unawaited(DailyPlay.record());
+    if (fired) {
+      unawaited(DailyPlay.record());
+      _saveSnapshot();
+    }
     _playEvents();
   }
 
   void _swap() {
     if (_loading) return;
     setState(_game.swapAmmo);
+    _saveSnapshot();
     _playEvents();
   }
 
   void _pause() {
     if (_loading) return;
     setState(_game.togglePause);
+    _saveSnapshot();
     _syncMusic();
   }
 
@@ -433,6 +481,7 @@ class _MarblesGamePageState extends State<MarblesGamePage>
         );
         if (kind == MarblesRewardType.continueGame) _saved = false;
         await _saveRewardClaim(game.level, _rewardGate.usedMask);
+        _saveSnapshot();
       }
     }
     if (!mounted) return;
@@ -473,6 +522,7 @@ class _MarblesGamePageState extends State<MarblesGamePage>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final visible = state == AppLifecycleState.resumed;
     if (_appVisible == visible) return;
+    if (!visible) _saveSnapshot();
     _appVisible = visible;
     _music.onAppLifecycleChanged(state);
     _lastTick = null;
@@ -491,6 +541,7 @@ class _MarblesGamePageState extends State<MarblesGamePage>
       _tournamentFailed = false;
       _rewardedUsedThisLevel = false;
     });
+    _saveSnapshot();
     _syncMusic();
   }
 
@@ -660,6 +711,7 @@ class _MarblesGamePageState extends State<MarblesGamePage>
 
   @override
   void dispose() {
+    _saveSnapshot();
     WidgetsBinding.instance.removeObserver(this);
     _ticker.dispose();
     _paintFrame.dispose();
