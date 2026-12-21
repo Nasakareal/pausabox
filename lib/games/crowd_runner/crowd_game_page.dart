@@ -2831,18 +2831,18 @@ class _LaneAssaultState extends State<_LaneAssault>
   void reset() {
     objects.clear();
     final random = math.Random(widget.level);
-    for (var i = 0; i < 35; i++) {
-      final pos = 5.0 + i * 3.2;
-      objects.add(_LaneObject(-1, pos, 0, 1 + random.nextInt(3)));
-      if (i % 7 == 0 && i > 0) {
-        objects.add(_LaneObject(1, pos, 2, 30 + i * 12, reward: 2, multiply: true));
-      } else if (i % 5 == 0) {
-        objects.add(_LaneObject(1, pos, 1, 2));
-      } else {
-        objects.add(_LaneObject(1, pos, 0, 8 + i * 2));
-      }
-      if (i > 1) objects.add(_LaneObject(0, pos, 3, 12 + i * 3 + widget.level));
+    for (var i = 0; i < 15; i++) {
+      final pos = 7.0 + i * 7.2;
+      final side = random.nextBool() ? -1 : 1;
+      objects.add(_LaneObject(side, pos, 0, 3 + i * 2));
+      objects.add(_LaneObject(-side, pos, i % 3 == 1 ? 2 : 1,
+        i % 3 == 1 ? 12 + i * 7 : 2,
+        reward: 2, multiply: true));
     }
+    for (var i = 0; i < 100; i++) {
+      objects.add(_LaneObject(0, 16.0 + i * .95, 3, 3 + i ~/ 12 + widget.level ~/ 8));
+    }
+    objects.sort((a, b) => a.position.compareTo(b.position));
     distance = x = target = shot = clock = 0;
     count = 5;
     running = won = lost = saving = false;
@@ -2861,11 +2861,13 @@ class _LaneAssaultState extends State<_LaneAssault>
       shot += dt;
       final fire = shot >= .12;
       if (fire) shot = 0;
-      final lane = x < -.34 ? -1 : x > .34 ? 1 : 0;
+      final lane = x < -.24 ? -1 : x > .24 ? 1 : 0;
       if (fire) {
         for (final o in objects) {
           final gap = o.position - distance;
-          if (o.used || o.lane != lane || o.kind < 2 || gap <= 0 || gap > 18) continue;
+          if (o.used || o.kind < 2 || gap <= 0 || gap > 13) continue;
+          if (o.kind == 2 && o.lane != lane) continue;
+          if (o.kind == 3 && (x - o.lane).abs() > .85) continue;
           if (o.value <= 0) continue;
           o.value = math.max(0, o.value - math.max(1, count ~/ 5));
           if (o.value == 0 && o.kind == 3) o.used = true;
@@ -2875,6 +2877,10 @@ class _LaneAssaultState extends State<_LaneAssault>
       for (final o in objects) {
         if (o.used || o.position > distance) continue;
         o.used = true;
+        if (o.kind == 3) {
+          count = math.max(0, count - o.value);
+          continue;
+        }
         if (o.lane != lane) continue;
         if (o.kind == 0) count = math.min(9999, count + o.value);
         if (o.kind == 1) count = math.min(9999, count * o.value);
@@ -2921,7 +2927,7 @@ class _LaneAssaultState extends State<_LaneAssault>
         IconButton(onPressed: won || lost ? null : () => setState(() => running = !running), icon: Icon(running ? Icons.pause : Icons.play_arrow)),
       ]),
       body: SafeArea(child: LayoutBuilder(builder: (context, box) {
-        void steer(double dx) => target = (dx / box.maxWidth * 2 - 1).clamp(-1.0, 1.0).toDouble();
+        void steer(double dx) => target = ((dx / box.maxWidth - .5) / .31).clamp(-1.0, 1.0).toDouble();
         return Stack(fit: StackFit.expand, children: [
           GestureDetector(behavior: HitTestBehavior.opaque,
             onHorizontalDragStart: (d) => steer(d.localPosition.dx),
@@ -3000,8 +3006,8 @@ class _LaneAssaultPainter extends CustomPainter {
       final scale = (1 - gap / 30).clamp(.15, 1.0).toDouble();
       final width = w * (.07 + .16 * scale);
       if (o.kind == 3) {
-        for (var i = 0; i < math.min(o.value, 24); i++) {
-          character(pos + Offset((i % 5 - 2) * width / 5, -(i ~/ 5) * 9 * scale), .22 + .65 * scale, true, i);
+        for (var i = 0; i < math.min(o.value, 8); i++) {
+          character(pos + Offset((i % 5 - 2) * width / 5, -(i ~/ 5) * 5 * scale), .22 + .65 * scale, true, i);
         }
       } else {
         final rect = Rect.fromCenter(center: pos - Offset(0, 14 * scale), width: width, height: 12 + 35 * scale);
@@ -3016,10 +3022,10 @@ class _LaneAssaultPainter extends CustomPainter {
       }
     }
     final player = project(x, 0);
-    final shown = math.min(count, 65);
-    final columns = math.min(7, math.sqrt(shown).ceil());
+    final shown = math.min(count, 42);
+    final columns = math.max(1, math.min(9, shown));
     for (var i = 0; i < shown; i++) {
-      final pos = player + Offset((i % columns - (columns - 1) / 2) * 12, (i ~/ columns) * 7.0);
+      final pos = player + Offset((i % columns - (columns - 1) / 2) * 12, (i ~/ columns) * 6.0);
       character(pos, .85, false, i);
     }
     for (var i = 0; i < math.min(count, 14); i++) {
