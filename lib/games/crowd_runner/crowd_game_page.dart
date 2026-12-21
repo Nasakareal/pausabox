@@ -2980,7 +2980,7 @@ class _LaneAssaultPainter extends CustomPainter {
   _LaneAssaultPainter(this.objects, this.distance, this.x, this.count, this.clock, this.banner, this.initialEnemies);
   final LegionBanner banner;
   final int initialEnemies;
-  static const viewDepth = 110.0;
+  static const viewDepth = 55.0;
   final List<_LaneObject> objects;
   final double distance, x, clock;
   final int count;
@@ -2989,22 +2989,33 @@ class _LaneAssaultPainter extends CustomPainter {
     final w = size.width, h = size.height;
     final p = Paint();
     double perspective(double gap) =>
-        (1 - gap / viewDepth).clamp(-.1, 1.34).toDouble();
-    double laneWidth(double gap) => w * (.085 + .225 * perspective(gap));
+        (1 - gap / viewDepth).clamp(0.0, 1.20).toDouble();
+    double laneWidth(double gap) => w * (.075 + .23 * perspective(gap));
     Offset project(double lane, double gap) {
       final t = perspective(gap);
-      return Offset(w / 2 + lane * laneWidth(gap), h * (.04 + .74 * t));
+      final y = gap > viewDepth
+          ? .08 - (gap - viewDepth) * .008
+          : .08 + .70 * t * t;
+      return Offset(w / 2 + lane * laneWidth(gap), h * y);
     }
     Path strip(double left, double right, double far, double near) {
-      final a = project(left, far), b = project(right, far);
-      final c = project(right, near), d = project(left, near);
-      return Path()..moveTo(a.dx, a.dy)..lineTo(b.dx, b.dy)
-        ..lineTo(c.dx, c.dy)..lineTo(d.dx, d.dy)..close();
+      final steps = math.max(1, ((far - near).abs() / 2.5).ceil());
+      final start = project(left, far);
+      final path = Path()..moveTo(start.dx, start.dy);
+      for (var i = 1; i <= steps; i++) {
+        final point = project(left, far + (near - far) * i / steps);
+        path.lineTo(point.dx, point.dy);
+      }
+      for (var i = steps; i >= 0; i--) {
+        final point = project(right, far + (near - far) * i / steps);
+        path.lineTo(point.dx, point.dy);
+      }
+      return path..close();
     }
     void surface(double left, double right, double far, double near, Color color) {
       canvas.drawPath(strip(left, right, far, near), p..color = color);
     }
-    const far = 118.0, near = -37.0;
+    const far = 65.0, near = -10.5;
     canvas.drawRect(Offset.zero & size, p..shader = const LinearGradient(
       begin: Alignment.topCenter,
       end: Alignment.bottomCenter,
@@ -3026,10 +3037,10 @@ class _LaneAssaultPainter extends CustomPainter {
       }
     }
     for (final lane in [-.5, .5]) {
-      for (var i = -12; i < 38; i++) {
-        final gap = i * 3.5 - distance % 3.5;
+      for (var i = -5; i < 23; i++) {
+        final gap = i * 2.7 - distance % 2.7;
         if (gap < near || gap > viewDepth) continue;
-        surface(lane - .014, lane + .014, gap + 1.65, gap, const Color(0xffd4d6d4));
+        surface(lane - .014, lane + .014, gap + 1.3, gap, const Color(0xffd4d6d4));
       }
     }
     void label(String value, Offset center, double font) {
@@ -3041,12 +3052,11 @@ class _LaneAssaultPainter extends CustomPainter {
     for (final o in visible) {
       final gap = o.position - distance;
       final pos = project(o.lane.toDouble(), gap);
-      final scale = perspective(gap).clamp(.10, 1.0).toDouble();
+      final scale = perspective(gap).clamp(.15, 1.0).toDouble();
       final width = w * (.07 + .16 * scale);
       if (o.kind == 3) {
-        const columns = 14;
-        final totalRows = (initialEnemies / columns).ceil();
-        final rowStep = math.min(1.55, 50.0 / math.max(1, totalRows - 1));
+        const columns = 9;
+        const rowStep = .78;
         final firstAlive = initialEnemies - o.value;
         final firstRow = firstAlive ~/ columns;
         final units = <({Offset position, double scale, int index})>[];
@@ -3054,10 +3064,12 @@ class _LaneAssaultPainter extends CustomPainter {
           final row = id ~/ columns;
           final col = id % columns;
           final formationGap = gap + (row - firstRow) * rowStep;
+          if (formationGap > viewDepth) continue;
           final n = math.min(columns, initialEnemies - row * columns);
-          final laneOffset = (col - (n - 1) / 2) * .94 / columns;
-          final pitch = laneWidth(formationGap) * .94 / columns;
-          final spriteScale = (pitch / 18.5).clamp(.08, .85).toDouble();
+          final laneOffset = (col - (n - 1) / 2) * .90 / columns;
+          final rowScale = perspective(formationGap).clamp(0.0, 1.0).toDouble();
+          final spriteScale = (.23 + .72 * rowScale) *
+              (w / 365).clamp(.65, 1.4).toDouble();
           units.add((position: project(laneOffset, formationGap),
             scale: spriteScale, index: id));
         }
