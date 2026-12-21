@@ -46,6 +46,10 @@ class RewardedAds {
 
   void recordOrganicCompletion() => _organicCompletions++;
 
+  void recordRewardEarned() {
+    _lastRewardEarnedAt = DateTime.now();
+  }
+
   void recordExternalInterstitialShown() {
     _lastInterstitialAt = DateTime.now();
   }
@@ -412,7 +416,7 @@ class RewardedAds {
       await current.show(
         onUserEarnedReward: (_, reward) {
           earned = true;
-          _lastRewardEarnedAt = DateTime.now();
+          recordRewardEarned();
           unawaited(ProductAnalytics.instance.track('rewarded_completed'));
 
           if (dismissed && !done.isCompleted) {
