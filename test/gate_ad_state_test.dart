@@ -53,22 +53,22 @@ void main() {
   });
 
   test(
-      'intersticiales: despues de tres jornadas y con 10 minutos de separacion',
+      'intersticiales: cada cinco jornadas y con diez minutos de separacion',
       () {
     final now = DateTime(2026, 11, 23, 12, 0);
-    final initial = GateAdState(day: 3);
+    final initial = GateAdState(day: 5);
     expect(initial.canShowInterstitial(now), isTrue);
     final shown = initial.markInterstitial(now);
     expect(
         shown.canShowInterstitial(now.add(const Duration(hours: 1))), isFalse);
     expect(
         shown
-            .nextDay(6)
+            .nextDay(10)
             .canShowInterstitial(now.add(const Duration(minutes: 2))),
         isFalse);
     expect(
         shown
-            .nextDay(6)
+            .nextDay(10)
             .canShowInterstitial(now.add(const Duration(minutes: 12))),
         isTrue);
     expect(
